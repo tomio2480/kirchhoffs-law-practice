@@ -2,6 +2,7 @@
 // 読み上げが適切かどうかは，記録を人が読んで判断する．ここでは記録が取れたことだけを確かめる．
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { WindowsKeyCodes, WindowsModifiers } from '@guidepup/guidepup';
 import { nvdaTest as test } from '@guidepup/playwright';
 import { expect } from '@playwright/test';
 
@@ -9,6 +10,7 @@ const OUT_DIR = fileURLToPath(new URL('./out/', import.meta.url));
 const TOOL = { path: '/', ready: '#kcl-branches tr' };
 // 読点と句点に使う字で，読み上げがどう変わるかを比べるページ．
 const PUNCTUATION = { path: '/tools/nvda-check/fixtures/punctuation.html', ready: '#ideographic' };
+const MOVE_TO_TOP = { keyCode: [WindowsKeyCodes.Home], modifiers: [WindowsModifiers.Control] };
 // 設定の表の列数．行の見出しの列を含む．
 const TABLE_COLUMNS = 6;
 // 「図」の見出しは，ページの題を除いて 3 つ目にある．
@@ -53,16 +55,25 @@ function findInSpeech(log, shown) {
   return { fragment, included };
 }
 
-// 画面を開き，NVDA の読み上げ位置をページの先頭へ置く．
-async function openPage({ nvda, page }, { path, ready }) {
-  await page.goto(path, { waitUntil: 'load' });
-  await expect(page.locator(ready).first()).toBeVisible();
+// ツールの画面を開き，NVDA の読み上げ位置をページの先頭へ置く．
+async function openTool({ nvda, page }) {
+  await page.goto(TOOL.path, { waitUntil: 'load' });
+  await expect(page.locator(TOOL.ready).first()).toBeVisible();
   await nvda.navigateToWebContent();
+}
+
+// 失敗の原因を調べる手がかりとして，ページが前面にあったかを読む．
+async function describePage(page) {
+  try {
+    return await page.evaluate(() => `表示は ${document.visibilityState}，フォーカスは ${document.hasFocus()}`);
+  } catch (error) {
+    return `読み取れなかった（${error?.message}）`;
+  }
 }
 
 // 筋書きを 1 つ実行し，操作と読み上げの対をファイルへ書き出す．
 // 例外で失敗しても，そこまでの記録を残す．
-async function recordScenario({ nvda, page }, { file, title, target = TOOL }, run) {
+async function recordScenario({ nvda, page }, { file, title }, run) {
   const steps = [];
   const notes = [];
   const note = (text) => notes.push(oneLine(text));
@@ -83,11 +94,12 @@ async function recordScenario({ nvda, page }, { file, title, target = TOOL }, ru
   };
   let failure = null;
   try {
-    await openPage({ nvda, page }, target);
+    await openTool({ nvda, page });
     await run({ say, note, noteSpeechOf });
   } catch (error) {
     failure = error;
     note(`途中で失敗した: ${error?.message}`);
+    note(`失敗した時点のページ: ${await describePage(page)}`);
   }
   const fullLog = (await nvda.spokenPhraseLog().catch(() => [])).map(oneLine);
   const viewport = page.viewportSize();
@@ -263,9 +275,13 @@ test.describe('第 2 法則', () => {
 });
 
 test('句読点の読み上げを比べる', async ({ nvda, page }) => {
-  await recordScenario(
-    { nvda, page },
-    { file: '12-punctuation', title: '句読点の読み上げを比べる', target: PUNCTUATION },
-    ({ say }) => readForward(nvda, say, PUNCTUATION_READ_LIMIT),
-  );
+  await recordScenario({ nvda, page }, { file: '12-punctuation', title: '句読点の読み上げを比べる' }, async ({ say }) => {
+    // ブラウザを前面にする処理は，ほかの筋書きと同じくツールの画面で済ませてある．
+    // 比較用のページは，同じタブで開く．
+    await page.goto(PUNCTUATION.path, { waitUntil: 'load' });
+    await expect(page.locator(PUNCTUATION.ready)).toBeVisible();
+    await say('ウィンドウの題を読む（NVDA+T）', () => nvda.perform(nvda.keyboardCommands.reportTitle));
+    await say('ページの先頭へ（Ctrl+Home）', () => nvda.perform(MOVE_TO_TOP));
+    await readForward(nvda, say, PUNCTUATION_READ_LIMIT);
+  });
 });

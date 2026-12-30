@@ -4,8 +4,10 @@ import { screenReaderConfig } from '@guidepup/playwright';
 
 const PORT = 5173;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-// 筋書き 1 つの上限．全件が上限まで掛かっても，workflow の制限時間に収まる長さにする．
+// 筋書き 1 つの上限．最も長い筋書きは 1 分ほど掛かる．
 const TEST_TIMEOUT_MS = 2 * 60 * 1000;
+// 検査全体の上限．workflow の制限時間（30 分）より短くし，打ち切っても記録を表示する手順を動かす．
+const GLOBAL_TIMEOUT_MS = 24 * 60 * 1000;
 const SERVER_TIMEOUT_MS = 30 * 1000;
 
 export default defineConfig({
@@ -14,8 +16,10 @@ export default defineConfig({
   testDir: '.',
   testMatch: '*.spec.mjs',
   timeout: TEST_TIMEOUT_MS,
-  // 読み上げの違いを見落とさないよう，失敗しても自動ではやり直さない．
-  retries: 0,
+  globalTimeout: GLOBAL_TIMEOUT_MS,
+  // ブラウザを前面にできず，失敗することがある．画面の不具合ではないため，1 回だけやり直す．
+  // 検査は読み上げの内容を合否にしない．やり直す前の記録も，ログの SPEECH_JSON の行に残る．
+  retries: 1,
   reporter: [['list']],
   use: {
     ...screenReaderConfig.use,
