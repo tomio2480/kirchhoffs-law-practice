@@ -25,6 +25,14 @@ function localReferences(html) {
   );
 }
 
+// GitHub Pages で公開している場所．共有時に出す画像は，絶対 URL で指す必要がある．
+const SITE_URL = 'https://tomio2480.github.io/kirchhoffs-law-practice/';
+
+function metaContent(html, key) {
+  const found = html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)">`));
+  return found ? found[1] : null;
+}
+
 function exampleHolders(html) {
   return [...html.matchAll(/<[a-z]+\s[^>]*data-example="([^"]+)"[^>]*>/g)].map(([tag, name]) => ({ tag, name }));
 }
@@ -39,6 +47,20 @@ test('どのページも，言語・表題・大見出しを 1 つずつ持つ',
     const ids = attributeValues(html, 'id');
     assert.equal(new Set(ids).size, ids.length, `${page} の id が重なっている`);
   }
+});
+
+test('ツールのページは，共有したときに出す題名・説明・画像を持つ', () => {
+  const html = readPage(TOOL);
+  const [, title] = html.match(/<title>([^<]+)<\/title>/);
+  assert.equal(metaContent(html, 'og:title'), title, '共有時の題名が，ページの表題と違う');
+  assert.equal(metaContent(html, 'og:description'), metaContent(html, 'description'), '共有時の説明が，ページの説明と違う');
+  assert.equal(metaContent(html, 'og:url'), SITE_URL);
+  assert.equal(metaContent(html, 'twitter:card'), 'summary_large_image');
+
+  const image = metaContent(html, 'og:image') ?? '';
+  assert.equal(image.startsWith(SITE_URL), true, `画像が公開先の URL を指していない: ${image}`);
+  assert.equal(existsSync(join(ROOT, image.slice(SITE_URL.length))), true, `画像のファイルが無い: ${image}`);
+  assert.equal((metaContent(html, 'og:image:alt') ?? '').length > 0, true, '画像の代替テキストが無い');
 });
 
 test('ページの中のリンクは，実在するファイルと見出しを指す', () => {

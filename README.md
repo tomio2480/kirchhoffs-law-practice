@@ -71,6 +71,7 @@ node tools/dev-server.mjs
 | パス | 役割 |
 |---|---|
 | `index.html`，`css/` | 画面の構造と見た目 |
+| `og-image.png` | リンクを共有したときに出す画像 |
 | `manual/` | 生徒向けと先生向けのマニュアル |
 | `js/core/` | 有理数，単位，数式，連立方程式，SVG の共通部品 |
 | `js/kcl/` | 第 1 法則の計算，問題文，図 |
