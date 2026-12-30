@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { computeKcl, defaultKclState } from '../js/kcl/model.js';
 import { computeKvl, defaultKvlState } from '../js/kvl/model.js';
 import { kclView, kvlView } from '../js/ui/views.js';
-import { cellHtml, noticesHtml } from '../js/ui/html.js';
+import { AUTO_TEXT, autoValueCellHtml, cellHtml, noticesHtml } from '../js/ui/html.js';
 
 const FIGURE = { showAnswer: false, idPrefix: 'figure' };
 const MIDDLE = 1;
@@ -105,5 +105,18 @@ test('設定の表のセルは，狭い画面で出す見出しの語を入力�
   // 入力欄を置かないセルは，文字だけを出す．label は入力欄と結び付ける要素のため使わない．
   const text = cellHtml('value', '値', '<span class="auto-value">自動</span>', { control: false });
   assert.equal(text, '<td role="cell" class="cell-value"><span class="cell-field"><span class="cell-label">値</span><span class="auto-value">自動</span></span></td>');
-  assert.equal(cellHtml('present', '置く', ''), '<td role="cell" class="cell-present cell-empty"></td>');
+  assert.equal(cellHtml('present', '置く', ''), '<td role="cell" class="cell-present"></td>');
+});
+
+test('自動で決まる値のセルは，入力欄の形にせず文字で示す', () => {
+  assert.equal(
+    autoValueCellHtml(),
+    '<td role="cell" class="cell-value"><span class="cell-field"><span class="cell-label">値</span><span class="auto-value">自動</span></span></td>',
+  );
+  // 名前を渡すと，あとから値を書き込む要素として引ける．
+  assert.equal(
+    autoValueCellHtml('2'),
+    '<td role="cell" class="cell-value"><span class="cell-field"><span class="cell-label">値</span><span class="auto-value" data-auto-value="2">自動</span></span></td>',
+  );
+  assert.equal(AUTO_TEXT, '自動');
 });

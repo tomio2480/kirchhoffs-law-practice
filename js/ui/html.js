@@ -27,7 +27,7 @@ export function unitOptionsHtml(kind, selected) {
 // check は，選択ボタンやチェックボックスの右へ語を置くセル．control は，入力欄を置くセル．
 export function cellHtml(area, label, content, { check = false, control = true } = {}) {
   if (content === '') {
-    return `<td role="cell" class="cell-${area} cell-empty"></td>`;
+    return `<td role="cell" class="cell-${area}"></td>`;
   }
   const caption = `<span class="cell-label">${escapeXml(label)}</span>`;
   if (check) {
@@ -35,6 +35,15 @@ export function cellHtml(area, label, content, { check = false, control = true }
   }
   const tag = control ? 'label' : 'span';
   return `<td role="cell" class="cell-${area}"><${tag} class="cell-field">${caption}${content}</${tag}></td>`;
+}
+
+// 自動で決まる値のセル．入力できる欄と見分けられるよう，入力欄の形にせず文字で示す．
+// name を渡すと，あとから値を書き込む要素として data-auto-value で引ける．
+export const AUTO_TEXT = '自動';
+
+export function autoValueCellHtml(name = '') {
+  const mark = name === '' ? '' : ` data-auto-value="${escapeXml(name)}"`;
+  return cellHtml('value', '値', `<span class="auto-value"${mark}>${AUTO_TEXT}</span>`, { control: false });
 }
 
 // errors と warnings を通知の並びにする．色だけに頼らないよう，先頭に種別の語を置く．
@@ -48,6 +57,14 @@ export function noticesHtml({ errors = [], warnings = [] }) {
 
 // 入力に誤りがある間，出力の欄へ出す文．図・問題文・解答が古い内容であることを知らせる．
 export const STALE_TEXT = '設定に誤りがあるため，直前の図・問題文・解答を表示しています．';
+
+// 誤りの文を，設定の表の下へ反映する．problems が空のときは，出ていた誤りの文だけを消す．
+// 誤りが出ていなければ何もしない．注意の文を書き直して，読み上げを繰り返させないためである．
+export function showErrorNotices(messages, problems) {
+  if (problems.length > 0 || messages.querySelector('.notice-error')) {
+    setHtml(messages, noticesHtml({ errors: problems.map((item) => item.message) }));
+  }
+}
 
 // 入力欄へ誤りの有無を付ける．誤りがあるときは，理由の文を出す要素と結び付ける．
 export function markInvalid(input, invalid, messagesId) {

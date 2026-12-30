@@ -1,18 +1,28 @@
 // 第 1 法則のタブ．フォームの設定を読み，図・問題文・解答を作り直す．
 import { escapeXml } from '../core/expr.js';
-import { MAX_EXACT_DECIMALS, symbolText } from '../core/format.js';
+import { symbolText } from '../core/format.js';
 import {
   computeKcl,
   defaultKclState,
   kclSymbol,
-  oppositeFlow,
   randomKclAngles,
   randomKclValues,
   resizeKclBranches,
+  switchKclUnknown,
 } from '../kcl/model.js';
 import { bindFigureActions } from './export.js';
 import { bindCopyButtons, report } from './feedback.js';
-import { STALE_TEXT, cellHtml, markInvalid, noticesHtml, optionsHtml, setHtml, symbolHtml, unitOptionsHtml } from './html.js';
+import {
+  STALE_TEXT,
+  autoValueCellHtml,
+  cellHtml,
+  markInvalid,
+  optionsHtml,
+  setHtml,
+  showErrorNotices,
+  symbolHtml,
+  unitOptionsHtml,
+} from './html.js';
 import { createProblemReporter, createUndo } from './problems.js';
 import { kclView } from './views.js';
 
@@ -20,8 +30,8 @@ const DIRECTIONS = [
   { value: 'in', label: '流入' },
   { value: 'out', label: '流出' },
 ];
-// 誤りを示す入力欄．求める電流は値の欄を持たない．
-const CHECKED_FIELDS = ['value', 'angle'];
+// 誤りの印を付ける入力欄．求める電流は値の欄を持たない．
+const VALIDATED_FIELDS = ['value', 'angle'];
 const RANDOM_DONE = { 'random-values': '数値を入れ替えました', 'random-angles': '角度を入れ替えました' };
 
 // 1 本の導線の行．セルは「向き・値・単位・求める・角度」の順に並べる．
@@ -30,7 +40,7 @@ function rowHtml(branch, index, unknownIndex) {
   const name = symbolText(symbol);
   const isUnknown = index === unknownIndex;
   const value = isUnknown
-    ? cellHtml('value', '値', '<span class="auto-value">自動</span>', { control: false })
+    ? autoValueCellHtml()
     : cellHtml(
         'value',
         '値',
@@ -90,33 +100,12 @@ export function initKclPanel({ getNotation }) {
     };
   }
 
-  // 求める電流を切り替える．それまでの未知の電流には，計算済みの値を入力値として残す．
-  function switchUnknown(nextIndex) {
-    const previous = model.ok ? model.unknown : null;
-    const branches = state.branches.map((branch, index) => {
-      if (!previous || index !== previous.index) {
-        return branch;
-      }
-      // 負の値は向きを反転して正の値に直す．入力欄は正の値だけを受け付けるためである．
-      const reversed = previous.value.sign() < 0;
-      const magnitude = previous.value.abs();
-      return {
-        ...branch,
-        direction: reversed ? oppositeFlow(branch.direction) : branch.direction,
-        // 丸めた値を入れると回路の値が変わるため，計算した値をそのまま入れる．
-        // 桁が入力の上限を超えるときは，次の計算で誤りとして知らせる．
-        value: magnitude.toExactDecimal(MAX_EXACT_DECIMALS) ?? '',
-      };
-    });
-    state = { ...state, branches, unknownIndex: nextIndex };
-  }
-
   // 誤りを画面へ反映する．誤りのある欄に印を付け，理由を表の下へ出す．
   // 図・問題文・解答は最後に計算できた内容のまま残し，古い内容であることを示す．
   function showProblems(problems) {
     const hasProblem = problems.length > 0;
     state.branches.forEach((_, index) => {
-      for (const name of CHECKED_FIELDS) {
+      for (const name of VALIDATED_FIELDS) {
         const input = form.elements[`${name}-${index}`];
         if (input) {
           markInvalid(input, problems.some((item) => item.index === index && item.field === name), messages.id);
@@ -125,9 +114,7 @@ export function initKclPanel({ getNotation }) {
     });
     outputs.dataset.stale = String(hasProblem);
     staleNote.textContent = hasProblem && current.svg !== '' ? STALE_TEXT : '';
-    if (hasProblem) {
-      setHtml(messages, noticesHtml({ errors: problems.map((item) => item.message) }));
-    }
+    showErrorNotices(messages, problems);
   }
 
   const reporter = createProblemReporter(form, showProblems);
@@ -162,7 +149,7 @@ export function initKclPanel({ getNotation }) {
     } else if (name === 'unknown') {
       readForm();
       const nextIndex = Number(event.target.value);
-      switchUnknown(nextIndex);
+      state = switchKclUnknown(state, model, nextIndex);
       writeForm();
       form.querySelector(`input[name="unknown"][value="${nextIndex}"]`).focus();
     } else {

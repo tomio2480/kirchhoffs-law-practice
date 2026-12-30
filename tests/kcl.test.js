@@ -9,6 +9,7 @@ import {
   randomKclValues,
   randomKclAngles,
   resizeKclBranches,
+  switchKclUnknown,
 } from '../js/kcl/model.js';
 import { kclProblemText, kclAnswerSteps, kclSolutionSteps } from '../js/kcl/text.js';
 import { renderKclSvg } from '../js/kcl/diagram.js';
@@ -71,6 +72,48 @@ test('小数点以下が 6 桁を超える入力は誤りとして返す', () =>
   );
   assert.equal(model.ok, false);
   assert.match(model.errors[0].message, /I₁ の値は，小数点以下 6 桁まで/);
+});
+
+test('求める電流を切り替えると，それまでの未知の電流へ計算した値を入れる', () => {
+  const state = defaultKclState();
+  const next = switchKclUnknown(state, computeKcl(state), 0);
+  assert.equal(next.unknownIndex, 0);
+  assert.deepEqual(next.branches[3], { ...state.branches[3], value: '1' });
+  // 切り替えたあとも，同じ値の組で釣り合う．
+  const model = computeKcl(next);
+  assert.equal(model.unknown.value.toFractionString(), '3');
+  assertBalanced(model);
+});
+
+test('負の値だった未知の電流は，向きを反転して正の値で入れる', () => {
+  const state = stateWith({ unknownIndex: 2 }, [branch('in', '1'), branch('out', '3'), branch('out', '')]);
+  const next = switchKclUnknown(state, computeKcl(state), 0);
+  assert.deepEqual(next.branches[2], branch('in', '2'));
+  const model = computeKcl(next);
+  assert.equal(model.unknown.value.toFractionString(), '1');
+  assertBalanced(model);
+});
+
+test('桁の多い値も丸めずに入れ，次の計算で誤りとして知らせる', () => {
+  const state = stateWith({ unknownIndex: 2 }, [
+    branch('in', '0.000001', 'uA'),
+    branch('in', '0.000002', 'uA'),
+    branch('out', '', 'A'),
+  ]);
+  const next = switchKclUnknown(state, computeKcl(state), 0);
+  assert.equal(next.branches[2].value, '0.000000000003');
+  assert.match(computeKcl(next).errors[0].message, /I₃ の値は，小数点以下 6 桁まで/);
+});
+
+test('誤りがあって計算できないときは，以前の値を戻さず空欄にする', () => {
+  // I₃ は以前に入力した 7 を保ったまま，求める電流になっている．
+  const state = stateWith({ unknownIndex: 2 }, [branch('in', 'abc'), branch('out', '3'), branch('out', '7')]);
+  const next = switchKclUnknown(state, computeKcl(state), 1);
+  assert.equal(next.unknownIndex, 1);
+  assert.deepEqual(next.branches[2], branch('out', ''));
+  assert.deepEqual(next.branches[0], state.branches[0]);
+  // 空欄にした欄は，入力を求める誤りになる．
+  assert.equal(computeKcl(next).errors.some((item) => item.index === 2 && item.field === 'value'), true);
 });
 
 test('導線の本数を変えても未知の電流の位置を保つ', () => {

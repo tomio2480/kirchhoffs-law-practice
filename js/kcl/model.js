@@ -1,7 +1,7 @@
 // 第 1 法則の出題モデル．1 つの接続点に集まる導線の電流を扱う．
 // 未知の電流は 1 つだけで，その値は残りの電流から必ず 1 つに決まる．
 import { Rational } from '../core/rational.js';
-import { symbolText } from '../core/format.js';
+import { MAX_EXACT_DECIMALS, symbolText } from '../core/format.js';
 import { parsePositiveInput } from '../core/input.js';
 import { fromBase, toBase } from '../core/units.js';
 
@@ -133,6 +133,32 @@ export function actualUnknownFlow(model) {
     direction: unknownSign < 0 ? oppositeFlow(unknown.direction) : unknown.direction,
     magnitude: unknown.value.abs(),
   };
+}
+
+// 求める電流を切り替えた設定を返す．model は，切り替える前の設定から作ったモデル．
+// それまでの未知の電流は値の分かっている電流になるため，計算した値を入力値として入れる．
+export function switchKclUnknown(state, model, nextIndex) {
+  const previousIndex = state.unknownIndex;
+  const branches = state.branches.map((branch, index) => {
+    if (index !== previousIndex) {
+      return branch;
+    }
+    if (!model.ok) {
+      // 誤りがあって計算できないときは，空欄にして入力を求める．
+      // 以前に入力した値を戻すと，利用者の知らない値で問題が変わるためである．
+      return { ...branch, value: '' };
+    }
+    // 負の値は向きを反転して正の値に直す．入力欄は正の値だけを受け付けるためである．
+    const flow = actualUnknownFlow(model);
+    return {
+      ...branch,
+      direction: flow.direction,
+      // 丸めた値を入れると回路の値が変わるため，計算した値をそのまま入れる．
+      // 桁が入力の上限を超えるときは，次の計算で誤りとして知らせる．
+      value: flow.magnitude.toExactDecimal(MAX_EXACT_DECIMALS) ?? '',
+    };
+  });
+  return { ...state, branches, unknownIndex: nextIndex };
 }
 
 // 画面に出す注意を，出す場所ごとに分けて返す．

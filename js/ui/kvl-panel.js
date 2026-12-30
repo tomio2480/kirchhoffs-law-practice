@@ -4,7 +4,18 @@ import { formatNumber, symbolText } from '../core/format.js';
 import { POSITION_NAMES, computeKvl, defaultKvlState, randomKvlValues } from '../kvl/model.js';
 import { bindFigureActions } from './export.js';
 import { bindCopyButtons, report } from './feedback.js';
-import { STALE_TEXT, cellHtml, markInvalid, noticesHtml, optionsHtml, setHtml, symbolHtml, unitOptionsHtml } from './html.js';
+import {
+  AUTO_TEXT,
+  STALE_TEXT,
+  autoValueCellHtml,
+  cellHtml,
+  markInvalid,
+  optionsHtml,
+  setHtml,
+  showErrorNotices,
+  symbolHtml,
+  unitOptionsHtml,
+} from './html.js';
 import { createProblemReporter, createUndo } from './problems.js';
 import { kvlView } from './views.js';
 
@@ -20,7 +31,6 @@ const DIRECTIONS = [
 // 電源と抵抗のうち，その部品が無いときに操作できなくする入力欄．
 const DEPENDENT_FIELDS = { source: ['polarity', 'value', 'unit', 'unknown'], resistor: ['value', 'unit', 'unknown'] };
 const VALUE_KEYS = { source: 'E', resistor: 'R' };
-const AUTO_TEXT = '自動';
 
 function checkHtml(name, checked, label) {
   return `<input type="checkbox" name="${name}" aria-label="${escapeXml(label)}"${checked ? ' checked' : ''}>`;
@@ -84,7 +94,7 @@ function groupHtml(branch, position) {
       present: '',
       direction: selectHtml(`current-direction-${position}`, `${names.I} の矢印の向き`, optionsHtml(DIRECTIONS, current.direction), 'field-polarity'),
       // 電流の値は起電力と抵抗から決まるため，入力欄を置かない．
-      value: cellHtml('value', '値', `<span class="auto-value" data-current-value="${position}">${AUTO_TEXT}</span>`, { control: false }),
+      value: autoValueCellHtml(String(position)),
       unit: selectHtml(`current-unit-${position}`, `${names.I} の単位`, unitOptionsHtml('current', current.unit)),
       unknown: checkHtml(`current-unknown-${position}`, current.unknown, `${names.I} を求める`),
     })}
@@ -179,7 +189,7 @@ export function initKvlPanel({ getNotation }) {
       // 求める電流の値は答えにあたるため，設定の欄には出さない．解答の欄を開くと確かめられる．
       const branchCurrent = model.branches[position].current;
       const shown = model.ok && !branchCurrent.unknown;
-      table.querySelector(`[data-current-value="${position}"]`).textContent = shown ? currentValueText(branchCurrent) : AUTO_TEXT;
+      table.querySelector(`[data-auto-value="${position}"]`).textContent = shown ? currentValueText(branchCurrent) : AUTO_TEXT;
     });
   }
 
@@ -195,9 +205,7 @@ export function initKvlPanel({ getNotation }) {
     });
     outputs.dataset.stale = String(hasProblem);
     staleNote.textContent = hasProblem && current.svg !== '' ? STALE_TEXT : '';
-    if (hasProblem) {
-      setHtml(messages, noticesHtml({ errors: problems.map((item) => item.message) }));
-    }
+    showErrorNotices(messages, problems);
   }
 
   const reporter = createProblemReporter(form, showProblems);
