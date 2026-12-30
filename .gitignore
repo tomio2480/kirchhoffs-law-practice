@@ -2,3 +2,6 @@
 .claude/worktrees/
 .claude/settings.local.json
 node_modules/
+# 読み上げの検査が書き出す記録と，Playwright の作業用フォルダ．
+tools/nvda-check/out/
+tools/nvda-check/test-results/
