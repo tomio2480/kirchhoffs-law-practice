@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { computeKcl, defaultKclState } from '../js/kcl/model.js';
 import { computeKvl, defaultKvlState } from '../js/kvl/model.js';
 import { kclView, kvlView } from '../js/ui/views.js';
-import { AUTO_TEXT, autoValueCellHtml, cellHtml, noticesHtml } from '../js/ui/html.js';
+import { AUTO_TEXT, autoValueCellHtml, cellHtml, markInvalid, noticesHtml } from '../js/ui/html.js';
 
 const FIGURE = { showAnswer: false, idPrefix: 'figure' };
 const MIDDLE = 1;
@@ -98,25 +98,103 @@ test('誤りと注意は，色に頼らず先頭の語で区別する', () => {
 });
 
 test('設定の表のセルは，狭い画面で出す見出しの語を入力欄と結び付ける', () => {
+  // 見出しの語は，読み上げから外す．列の見出しが別に読まれるため，残すと同じ語が 2 回になる．
+  const caption = (label) => `<span class="cell-label" aria-hidden="true">${label}</span>`;
   const field = cellHtml('value', '値', '<input name="x">');
-  assert.equal(field, '<td role="cell" class="cell-value"><label class="cell-field"><span class="cell-label">値</span><input name="x"></label></td>');
+  assert.equal(field, `<td role="cell" class="cell-value"><label class="cell-field">${caption('値')}<input name="x"></label></td>`);
   const check = cellHtml('unknown', '求める', '<input type="radio" name="y">', { check: true });
-  assert.equal(check, '<td role="cell" class="cell-unknown"><label class="cell-check"><input type="radio" name="y"><span class="cell-label">求める</span></label></td>');
+  assert.equal(check, `<td role="cell" class="cell-unknown"><label class="cell-check"><input type="radio" name="y">${caption('求める')}</label></td>`);
   // 入力欄を置かないセルは，文字だけを出す．label は入力欄と結び付ける要素のため使わない．
   const text = cellHtml('value', '値', '<span class="auto-value">自動</span>', { control: false });
-  assert.equal(text, '<td role="cell" class="cell-value"><span class="cell-field"><span class="cell-label">値</span><span class="auto-value">自動</span></span></td>');
+  assert.equal(text, `<td role="cell" class="cell-value"><span class="cell-field">${caption('値')}<span class="auto-value">自動</span></span></td>`);
   assert.equal(cellHtml('present', '置く', ''), '<td role="cell" class="cell-present"></td>');
 });
 
 test('自動で決まる値のセルは，入力欄の形にせず文字で示す', () => {
+  const caption = '<span class="cell-label" aria-hidden="true">値</span>';
   assert.equal(
     autoValueCellHtml(),
-    '<td role="cell" class="cell-value"><span class="cell-field"><span class="cell-label">値</span><span class="auto-value">自動</span></span></td>',
+    `<td role="cell" class="cell-value"><span class="cell-field">${caption}<span class="auto-value">自動</span></span></td>`,
   );
   // 名前を渡すと，あとから値を書き込む要素として引ける．
   assert.equal(
     autoValueCellHtml('2'),
-    '<td role="cell" class="cell-value"><span class="cell-field"><span class="cell-label">値</span><span class="auto-value" data-auto-value="2">自動</span></span></td>',
+    `<td role="cell" class="cell-value"><span class="cell-field">${caption}<span class="auto-value" data-auto-value="2">自動</span></span></td>`,
   );
   assert.equal(AUTO_TEXT, '自動');
+});
+
+// 入力欄の代役．属性と，フォーカスが外れたときに呼ぶ処理だけを持つ．
+function fakeInput() {
+  const page = { activeElement: null };
+  const attributes = new Map();
+  let onBlur = [];
+  const input = {
+    ownerDocument: page,
+    setAttribute: (name, value) => attributes.set(name, String(value)),
+    getAttribute: (name) => attributes.get(name) ?? null,
+    removeAttribute: (name) => attributes.delete(name),
+    addEventListener(type, listener) {
+      if (type === 'blur') {
+        onBlur.push(listener);
+      }
+    },
+    focus() {
+      page.activeElement = input;
+    },
+    // フォーカスを外す．登録された処理は，1 回だけ呼ぶ．
+    blur() {
+      page.activeElement = null;
+      const listeners = onBlur;
+      onBlur = [];
+      listeners.forEach((listener) => listener());
+    },
+    waiting: () => onBlur.length,
+  };
+  return input;
+}
+
+test('誤りのある欄は，理由の文を出す要素と結び付ける', () => {
+  const input = fakeInput();
+  markInvalid(input, true, 'kcl-messages');
+  assert.equal(input.getAttribute('aria-invalid'), 'true');
+  assert.equal(input.getAttribute('aria-describedby'), 'kcl-messages');
+  markInvalid(input, false, 'kcl-messages');
+  assert.equal(input.getAttribute('aria-invalid'), 'false');
+  assert.equal(input.getAttribute('aria-describedby'), null);
+});
+
+test('フォーカスのある欄は，欄を離れてから理由の文と結び付ける', () => {
+  // 結び付けたまま文が変わると，読み上げは通知と欄の説明の両方を読み，同じ文が 2 回になる．
+  const input = fakeInput();
+  input.focus();
+  markInvalid(input, true, 'kcl-messages');
+  assert.equal(input.getAttribute('aria-invalid'), 'true');
+  assert.equal(input.getAttribute('aria-describedby'), null);
+  input.blur();
+  assert.equal(input.getAttribute('aria-describedby'), 'kcl-messages');
+});
+
+test('誤りのある欄へ戻って入力を続ける間は，結び付けを外す', () => {
+  const input = fakeInput();
+  markInvalid(input, true, 'kcl-messages');
+  input.focus();
+  markInvalid(input, true, 'kcl-messages');
+  assert.equal(input.getAttribute('aria-describedby'), null);
+  // 何度反映しても，欄を離れたときの処理は 1 つだけ待つ．
+  markInvalid(input, true, 'kcl-messages');
+  assert.equal(input.waiting(), 1);
+  input.blur();
+  assert.equal(input.getAttribute('aria-describedby'), 'kcl-messages');
+  assert.equal(input.waiting(), 0);
+});
+
+test('欄を離れる前に誤りが直ったときは，理由の文と結び付けない', () => {
+  const input = fakeInput();
+  input.focus();
+  markInvalid(input, true, 'kcl-messages');
+  markInvalid(input, false, 'kcl-messages');
+  input.blur();
+  assert.equal(input.getAttribute('aria-invalid'), 'false');
+  assert.equal(input.getAttribute('aria-describedby'), null);
 });

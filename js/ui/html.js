@@ -24,12 +24,14 @@ export function unitOptionsHtml(kind, selected) {
 
 // 設定の表のセル．label は，狭い画面で見出しの語（.cell-label）を出して入力欄と結び付ける．
 // 広い画面では列の見出しがあるため，語を隠す．読み上げる名前は，入力欄の aria-label が決める．
+// 語は aria-hidden で読み上げから外す．狭い画面でも列の見出しは読まれるため，残すと同じ語が 2 回になる．
+// このため，content に置く入力欄には aria-label が要る．
 // check は，選択ボタンやチェックボックスの右へ語を置くセル．control は，入力欄を置くセル．
 export function cellHtml(area, label, content, { check = false, control = true } = {}) {
   if (content === '') {
     return `<td role="cell" class="cell-${area}"></td>`;
   }
-  const caption = `<span class="cell-label">${escapeXml(label)}</span>`;
+  const caption = `<span class="cell-label" aria-hidden="true">${escapeXml(label)}</span>`;
   if (check) {
     return `<td role="cell" class="cell-${area}"><label class="cell-check">${content}${caption}</label></td>`;
   }
@@ -66,14 +68,41 @@ export function showErrorNotices(messages, problems) {
   }
 }
 
-// 入力欄へ誤りの有無を付ける．誤りがあるときは，理由の文を出す要素と結び付ける．
-export function markInvalid(input, invalid, messagesId) {
-  input.setAttribute('aria-invalid', String(invalid));
-  if (invalid) {
+// 理由の文との結び付けを，欄を離れるまで待っている入力欄．
+const waitingForBlur = new WeakSet();
+
+function describeIfInvalid(input, messagesId) {
+  if (input.getAttribute('aria-invalid') === 'true') {
     input.setAttribute('aria-describedby', messagesId);
   } else {
     input.removeAttribute('aria-describedby');
   }
+}
+
+// 入力欄へ誤りの有無を付ける．誤りがあるときは，理由の文を出す要素と結び付ける．
+// フォーカスのある欄は結び付けを外し，欄を離れてから結び付ける．
+// 結び付けたまま文が変わると，スクリーンリーダー（NVDA）は欄の説明が変わったことも読む．
+// 通知の欄（role="status"）の読み上げと重なり，同じ文が 2 回読まれる．
+// 呼ぶ側は，誤りの文を書き換える前にこの関数を呼ぶ．
+export function markInvalid(input, invalid, messagesId) {
+  input.setAttribute('aria-invalid', String(invalid));
+  if (input.ownerDocument.activeElement !== input) {
+    describeIfInvalid(input, messagesId);
+    return;
+  }
+  input.removeAttribute('aria-describedby');
+  if (waitingForBlur.has(input)) {
+    return;
+  }
+  waitingForBlur.add(input);
+  input.addEventListener(
+    'blur',
+    () => {
+      waitingForBlur.delete(input);
+      describeIfInvalid(input, messagesId);
+    },
+    { once: true },
+  );
 }
 
 // 内容が変わったときだけ書き換える．読み上げの繰り返しを避けるためである．

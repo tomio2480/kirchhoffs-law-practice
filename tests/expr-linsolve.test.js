@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Rational } from '../js/core/rational.js';
-import { sym, num, op, unit, frac, paren, matrix, tag, toText, toMathML } from '../js/core/expr.js';
+import { sym, num, op, neg, unit, frac, paren, matrix, tag, sumTokens, toText, toMathML } from '../js/core/expr.js';
 import { stepsToText, stepsToHtml, para, eq } from '../js/core/steps.js';
 import { linEq, solveNumeric, determinant, solveWithSteps, makeTagger } from '../js/core/linsolve.js';
 
@@ -25,6 +25,25 @@ test('式を MathML にする', () => {
   assert.match(markup, /<mfrac><mrow><mn>1<\/mn><\/mrow><mrow><mn>3<\/mn><\/mrow><\/mfrac>/);
   assert.match(markup, /<mi mathvariant="normal">A<\/mi>/);
   assert.match(toMathML([matrix([[[num('1')]], [[num('2')]]])], { display: 'inline' }), /^<math><mrow><mo>\(<\/mo><mtable>/);
+});
+
+test('引き算の「−」には，減算であることを intent で示す', () => {
+  // 読み上げは，元素記号と同じ字の量記号（I など）に挟まれた「−」を，化学式の単結合として読む．
+  const minus = /<mo intent="minus">−<\/mo>/g;
+  const kcl = toMathML([I(4), op('='), I(1), op('+'), I(2), op('−'), I(3)]);
+  assert.equal(kcl.match(minus)?.length, 1);
+  assert.match(kcl, /<mo>=<\/mo>/);
+  assert.match(kcl, /<mo>\+<\/mo>/);
+  // 項の和から作った式でも，同じ印が付く．
+  const sum = toMathML(sumTokens([
+    { coef: r('1'), body: [I(1)] },
+    { coef: r('-1'), body: [I(2)] },
+    { coef: r('-2'), body: [I(3)] },
+  ]));
+  assert.equal(sum.match(minus)?.length, 2);
+  // 符号の「−」は引き算ではないため，印を付けない．
+  assert.equal(toMathML([neg(), I(1)], { display: 'inline' }), '<math><mo form="prefix">−</mo><msub><mi>I</mi><mn>1</mn></msub></math>');
+  assert.doesNotMatch(toMathML([num('−2')]), /intent/);
 });
 
 test('文字列に含まれる記号を MathML と HTML でエスケープする', () => {

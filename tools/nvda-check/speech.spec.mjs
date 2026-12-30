@@ -221,6 +221,10 @@ test('入力の誤りを知らせる', async ({ nvda, page }) => {
     await say('Tab キーで欄を離れる', () => nvda.press('Tab'));
     await noteSpeechOf('誤りの文', oneLine(await page.locator('#kcl-messages').innerText()));
     await say('Shift+Tab キーで誤りのある欄へ戻る', () => nvda.press('Shift+Tab'));
+    // 誤りのある欄で入力を続けたときに，書き換わった誤りの文を何回読むかを確かめる．
+    await say('誤りのある欄で x と入力', () => nvda.type('x'));
+    note(`続けて入力したあとの欄の値: 「${await field.inputValue()}」`);
+    note(`書き換わった誤りの文: 「${oneLine(await page.locator('#kcl-messages').innerText())}」`);
   });
 });
 
