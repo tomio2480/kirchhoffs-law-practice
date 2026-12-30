@@ -5,7 +5,7 @@ import { num, op, quantityTokens, sumTokens, sym, unit } from '../core/expr.js';
 import { eq, para } from '../core/steps.js';
 import { fromBase, unitLabel } from '../core/units.js';
 import { DEFAULT_TEXT_OPTIONS, applyPunctuation, askVerb } from '../core/problem.js';
-import { actualUnknownFlow } from './model.js';
+import { actualUnknownFlow, oppositeFlow } from './model.js';
 
 const { ONE } = Rational;
 
@@ -17,10 +17,6 @@ function nodeLabel(model) {
 
 function symbolToken(branch) {
   return sym(branch.symbol.base, branch.symbol.sub);
-}
-
-function opposite(direction) {
-  return direction === 'in' ? 'out' : 'in';
 }
 
 export function kclProblemText(model, options = {}) {
@@ -116,7 +112,7 @@ export function kclSolutionSteps(model, options = {}) {
     steps.push(para('正の値なので，', [unknownToken], `は仮定のとおり${DIRECTION_PHRASE[unknown.direction]}に ${magnitude} 流れる．`));
   } else if (model.unknownSign < 0) {
     steps.push(
-      para('負の値なので，', [unknownToken], `は仮定と逆に，${DIRECTION_PHRASE[opposite(unknown.direction)]}に ${magnitude} 流れる．`),
+      para('負の値なので，', [unknownToken], `は仮定と逆に，${DIRECTION_PHRASE[oppositeFlow(unknown.direction)]}に ${magnitude} 流れる．`),
     );
   }
   if (model.unknownSign === 0) {

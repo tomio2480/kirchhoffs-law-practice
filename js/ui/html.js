@@ -22,14 +22,41 @@ export function unitOptionsHtml(kind, selected) {
   );
 }
 
+// 設定の表のセル．label は，狭い画面で見出しの語（.cell-label）を出して入力欄と結び付ける．
+// 広い画面では列の見出しがあるため，語を隠す．読み上げる名前は，入力欄の aria-label が決める．
+// check は，選択ボタンやチェックボックスの右へ語を置くセル．control は，入力欄を置くセル．
+export function cellHtml(area, label, content, { check = false, control = true } = {}) {
+  if (content === '') {
+    return `<td role="cell" class="cell-${area} cell-empty"></td>`;
+  }
+  const caption = `<span class="cell-label">${escapeXml(label)}</span>`;
+  if (check) {
+    return `<td role="cell" class="cell-${area}"><label class="cell-check">${content}${caption}</label></td>`;
+  }
+  const tag = control ? 'label' : 'span';
+  return `<td role="cell" class="cell-${area}"><${tag} class="cell-field">${caption}${content}</${tag}></td>`;
+}
+
 // errors と warnings を通知の並びにする．色だけに頼らないよう，先頭に種別の語を置く．
-export function noticesHtml({ errors = [], warnings = [], stale = false }) {
+export function noticesHtml({ errors = [], warnings = [] }) {
   const items = [
     ...errors.map((text) => ({ kind: 'error', text: `誤り：${text}` })),
-    ...(stale ? [{ kind: 'error', text: '図・問題文・解答は，最後に計算できた設定のままです．' }] : []),
     ...warnings.map((text) => ({ kind: 'warning', text: `注意：${text}` })),
   ];
   return items.map(({ kind, text }) => `<p class="notice notice-${kind}">${escapeXml(text)}</p>`).join('');
+}
+
+// 入力に誤りがある間，出力の欄へ出す文．図・問題文・解答が古い内容であることを知らせる．
+export const STALE_TEXT = '設定に誤りがあるため，直前の図・問題文・解答を表示しています．';
+
+// 入力欄へ誤りの有無を付ける．誤りがあるときは，理由の文を出す要素と結び付ける．
+export function markInvalid(input, invalid, messagesId) {
+  input.setAttribute('aria-invalid', String(invalid));
+  if (invalid) {
+    input.setAttribute('aria-describedby', messagesId);
+  } else {
+    input.removeAttribute('aria-describedby');
+  }
 }
 
 // 内容が変わったときだけ書き換える．読み上げの繰り返しを避けるためである．

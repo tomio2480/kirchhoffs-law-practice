@@ -77,7 +77,7 @@ node tools/dev-server.mjs
 | `js/kcl/` | 第 1 法則の計算，問題文，図 |
 | `js/kvl/` | 第 2 法則の計算，途中式，問題文，図 |
 | `js/ui/` | フォーム，タブ，コピー，保存 |
-| `js/main.js`，`js/manual.js` | ツールのページとマニュアルのページの入口 |
+| `js/main.js`，`js/manual.js` | ページごとの入口（ツール，マニュアル） |
 | `js/manual/` | マニュアルに載せる図と途中式の例 |
 | `tests/` | `node --test` で動かすテスト |
 | `tools/` | 手元で確かめるための配信サーバー |
@@ -88,4 +88,5 @@ node tools/dev-server.mjs
 
 - [要求と要件](docs/spec/requirements.md)
 - [設計判断の記録](docs/notes/2026-12-30-rebuild-design.md)
+- [画面の使いやすさの調査と点検](docs/notes/2026-12-30-ui-audit.md)
 - [アクセシビリティ水準の記録](ACCESSIBILITY.md)

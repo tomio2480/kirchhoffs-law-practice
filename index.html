@@ -21,7 +21,7 @@
 </head>
 <body>
   <header class="site-header">
-    <h1>キルヒホッフの法則 練習問題ツール</h1>
+    <h1><span class="phrase">キルヒホッフの法則</span> <span class="phrase">練習問題ツール</span></h1>
     <p>数値と向きを決めると，図・問題文・解答を矛盾のない 1 組として作ります．図は SVG と PNG で取り出せます．</p>
     <nav class="site-nav" aria-label="使い方">
       <a href="manual/student.html">生徒向けの使い方</a>
@@ -38,54 +38,60 @@
       <details>
       <summary><h2 id="notation-heading">表記の設定</h2><span class="summary-note">単位の書き方，図のラベル，問題文の文体を変えられます</span></summary>
       <form id="notation-form" class="notation-grid" novalidate>
-        <label>単位の書き方
-          <select name="unitNotation">
-            <option value="plain" selected>3 A</option>
-            <option value="bracket">3 [A]</option>
-          </select>
-        </label>
-        <label>図のラベル
-          <select name="labelMode">
-            <option value="full" selected>量記号と値</option>
-            <option value="symbol">量記号のみ</option>
-            <option value="value">値のみ</option>
-          </select>
-        </label>
-        <label>図での未知量の書き方
-          <select name="unknownStyle">
-            <option value="symbol" selected>量記号のみ（I₁）</option>
-            <option value="symbolUnit">単位つき（I₁ [A]）</option>
-            <option value="question">疑問符（I₁ = ?）</option>
-            <option value="blank">空欄（I₁ = (　　) A）</option>
-          </select>
-        </label>
-        <label>電流の矢印の色
-          <select name="arrowColor">
-            <option value="accent" selected>補助色（回路より薄い色）</option>
-            <option value="black">黒</option>
-          </select>
-        </label>
-        <label>問題文の文末
-          <select name="ending">
-            <option value="nasai" selected>求めなさい</option>
-            <option value="yo">求めよ</option>
-          </select>
-        </label>
-        <label>問題文の句読点
-          <select name="punctuation">
-            <option value="comma-period" selected>，．</option>
-            <option value="comma-maru">，。</option>
-            <option value="ten-maru">、。</option>
-          </select>
-        </label>
+        <fieldset class="choice">
+          <legend>単位の書き方</legend>
+          <div class="choice-options">
+            <label class="check"><input type="radio" name="unitNotation" value="plain" checked>3 A</label>
+            <label class="check"><input type="radio" name="unitNotation" value="bracket">3 [A]</label>
+          </div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>図のラベル</legend>
+          <div class="choice-options">
+            <label class="check"><input type="radio" name="labelMode" value="full" checked>量記号と値</label>
+            <label class="check"><input type="radio" name="labelMode" value="symbol">量記号のみ</label>
+            <label class="check"><input type="radio" name="labelMode" value="value">値のみ</label>
+          </div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>図での未知量の書き方</legend>
+          <div class="choice-options">
+            <label class="check"><input type="radio" name="unknownStyle" value="symbol" checked>量記号のみ（I₁）</label>
+            <label class="check"><input type="radio" name="unknownStyle" value="symbolUnit">単位つき（I₁ [A]）</label>
+            <label class="check"><input type="radio" name="unknownStyle" value="question">疑問符（I₁ = ?）</label>
+            <label class="check"><input type="radio" name="unknownStyle" value="blank">空欄（I₁ = (　　) A）</label>
+          </div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>電流の矢印の色</legend>
+          <div class="choice-options">
+            <label class="check"><input type="radio" name="arrowColor" value="accent" checked>補助色（回路より薄い色）</label>
+            <label class="check"><input type="radio" name="arrowColor" value="black">黒</label>
+          </div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>問題文の文末</legend>
+          <div class="choice-options">
+            <label class="check"><input type="radio" name="ending" value="nasai" checked>求めなさい</label>
+            <label class="check"><input type="radio" name="ending" value="yo">求めよ</label>
+          </div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>問題文の句読点</legend>
+          <div class="choice-options">
+            <label class="check"><input type="radio" name="punctuation" value="comma-period" checked>「，．」（コンマとピリオド）</label>
+            <label class="check"><input type="radio" name="punctuation" value="comma-maru">「，。」（コンマと句点）</label>
+            <label class="check"><input type="radio" name="punctuation" value="ten-maru">「、。」（読点と句点）</label>
+          </div>
+        </fieldset>
       </form>
       </details>
     </section>
 
     <div class="tabs">
       <div class="tablist" role="tablist" aria-label="法則の切り替え">
-        <button type="button" role="tab" id="tab-kcl" data-panel="panel-kcl" aria-selected="true" tabindex="0">第 1 法則（電流則）</button>
-        <button type="button" role="tab" id="tab-kvl" data-panel="panel-kvl" aria-selected="false" tabindex="-1">第 2 法則（電圧則）</button>
+        <button type="button" role="tab" id="tab-kcl" data-panel="panel-kcl" aria-selected="true" tabindex="0"><span class="phrase">第 1 法則</span><span class="phrase">（電流則）</span></button>
+        <button type="button" role="tab" id="tab-kvl" data-panel="panel-kvl" aria-selected="false" tabindex="-1"><span class="phrase">第 2 法則</span><span class="phrase">（電圧則）</span></button>
       </div>
 
       <div role="tabpanel" id="panel-kcl" aria-labelledby="tab-kcl">
@@ -95,48 +101,58 @@
             <p class="hint">接続点に流入する電流の和は，流出する電流の和に等しくなります．求める電流の値は，残りの値から自動で決まります．</p>
             <form id="kcl-form" novalidate>
               <div class="field-row">
-                <label>導線の本数
-                  <select name="count">
-                    <option value="3">3 本</option>
-                    <option value="4" selected>4 本</option>
-                    <option value="5">5 本</option>
-                    <option value="6">6 本</option>
-                  </select>
-                </label>
-                <label>接続点の名前
+                <fieldset class="choice">
+                  <legend>導線の本数</legend>
+                  <div class="choice-options">
+                    <label class="check"><input type="radio" name="count" value="3">3 本</label>
+                    <label class="check"><input type="radio" name="count" value="4" checked>4 本</label>
+                    <label class="check"><input type="radio" name="count" value="5">5 本</label>
+                    <label class="check"><input type="radio" name="count" value="6">6 本</label>
+                  </div>
+                </fieldset>
+                <label class="field-short">接続点の名前
                   <input type="text" name="nodeName" value="P" maxlength="4" size="5" autocomplete="off">
                 </label>
               </div>
+              <ul class="hint">
+                <li>値は 0 より大きい数で入力します．小数は 6 桁までです．</li>
+                <li>角度は整数で入力します．右向きを 0 度とし，反時計回りに測ります．</li>
+              </ul>
               <div class="table-scroll">
-                <table class="branch-table">
+                <table class="branch-table kcl-table" role="table">
                   <caption>導線ごとの電流</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">量記号</th>
-                      <th scope="col">求める</th>
-                      <th scope="col">向き</th>
-                      <th scope="col">値</th>
-                      <th scope="col">単位</th>
-                      <th scope="col">角度</th>
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">量記号</th>
+                      <th scope="col" role="columnheader">向き</th>
+                      <th scope="col" role="columnheader">値</th>
+                      <th scope="col" role="columnheader">単位</th>
+                      <th scope="col" role="columnheader">求める</th>
+                      <th scope="col" role="columnheader">角度</th>
                     </tr>
                   </thead>
-                  <tbody id="kcl-branches"></tbody>
+                  <tbody id="kcl-branches" role="rowgroup"></tbody>
                 </table>
               </div>
-              <p class="hint">角度は右向きを 0 度とし，反時計回りに測ります．</p>
-              <label class="check">
-                <input type="checkbox" name="showUnknownArrow" checked>
-                求める電流の矢印を図に描く（外すと，大きさと向きを問う出題になります）
-              </label>
+              <div class="messages" id="kcl-messages" role="status"></div>
+              <fieldset class="choice">
+                <legend>求める電流の問い方</legend>
+                <div class="choice-options">
+                  <label class="check"><input type="radio" name="unknownArrow" value="shown" checked>大きさを問う（矢印を図に描く）</label>
+                  <label class="check"><input type="radio" name="unknownArrow" value="hidden">大きさと向きを問う（矢印を図に描かない）</label>
+                </div>
+              </fieldset>
               <div class="actions">
                 <button type="button" data-action="random-values">数値をおまかせ</button>
-                <button type="button" data-action="random-angles">導線の向きを引き直す</button>
+                <button type="button" data-action="random-angles">角度をおまかせ</button>
+                <button type="button" data-action="undo" hidden>元に戻す</button>
+                <span class="tip" role="status"></span>
               </div>
             </form>
-            <div class="messages" id="kcl-messages" role="status"></div>
           </section>
 
           <section class="outputs" aria-label="第 1 法則の出力">
+            <p class="notice notice-error stale-note" role="status"></p>
             <article class="card" aria-labelledby="kcl-figure-heading">
               <h2 id="kcl-figure-heading">図</h2>
               <div class="figure" id="kcl-figure"></div>
@@ -186,56 +202,61 @@
             <h2 id="kvl-settings-heading">回路の設定</h2>
             <p class="hint">電源と抵抗を直列にした枝路を，3 本並列に接続した回路です．電流は起電力と抵抗の値から自動で決まります．</p>
             <form id="kvl-form" novalidate>
+              <ul class="hint">
+                <li>「置く」を外した部品は，図から取り除きます．</li>
+                <li>「求める」を選んだ量は，図と問題文で値を伏せます．</li>
+                <li>値は 0 より大きい数で入力します．小数は 6 桁までです．</li>
+              </ul>
               <div class="table-scroll">
-                <table class="branch-table" id="kvl-branches">
+                <table class="branch-table kvl-table" id="kvl-branches" role="table">
                   <caption>枝路ごとの電源・抵抗・電流</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">量記号</th>
-                      <th scope="col">置く</th>
-                      <th scope="col">向き</th>
-                      <th scope="col">値</th>
-                      <th scope="col">単位</th>
-                      <th scope="col">求める</th>
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">量記号</th>
+                      <th scope="col" role="columnheader">置く</th>
+                      <th scope="col" role="columnheader">向き</th>
+                      <th scope="col" role="columnheader">値</th>
+                      <th scope="col" role="columnheader">単位</th>
+                      <th scope="col" role="columnheader">求める</th>
                     </tr>
                   </thead>
                 </table>
               </div>
-              <p class="hint">「置く」を外すと，その部品を図から取り除きます．「求める」を選んだ量は，図と問題文で値を伏せます．入力した起電力と抵抗の値は，そのまま答えになります．求める電流の値は「解答」を開くと確かめられます．</p>
-              <fieldset>
-                <legend>閉回路をたどる向き</legend>
-                <div class="field-row">
-                  <label>閉回路 Ⅰ（左と中央）
-                    <select name="loop0">
-                      <option value="cw" selected>時計回り</option>
-                      <option value="ccw">反時計回り</option>
-                    </select>
-                  </label>
-                  <label>閉回路 Ⅱ（中央と右）
-                    <select name="loop1">
-                      <option value="cw">時計回り</option>
-                      <option value="ccw" selected>反時計回り</option>
-                    </select>
-                  </label>
-                </div>
-                <label class="check">
-                  <input type="checkbox" name="showLoops">
-                  閉回路をたどる向きを図に描く
-                </label>
-                <label class="check">
-                  <input type="checkbox" name="showNodes" checked>
-                  接続点の記号 a，b を図に描く
-                </label>
-              </fieldset>
+              <div class="messages" id="kvl-messages" role="status"></div>
+              <div class="field-row">
+                <fieldset class="choice">
+                  <legend>閉回路 Ⅰ（左と中央）をたどる向き</legend>
+                  <div class="choice-options">
+                    <label class="check"><input type="radio" name="loop0" value="cw" checked>時計回り</label>
+                    <label class="check"><input type="radio" name="loop0" value="ccw">反時計回り</label>
+                  </div>
+                </fieldset>
+                <fieldset class="choice">
+                  <legend>閉回路 Ⅱ（中央と右）をたどる向き</legend>
+                  <div class="choice-options">
+                    <label class="check"><input type="radio" name="loop1" value="cw">時計回り</label>
+                    <label class="check"><input type="radio" name="loop1" value="ccw" checked>反時計回り</label>
+                  </div>
+                </fieldset>
+              </div>
+              <label class="check">
+                <input type="checkbox" name="showLoops">
+                閉回路をたどる向きを図に描く
+              </label>
+              <label class="check">
+                <input type="checkbox" name="showNodes" checked>
+                接続点の記号 a，b を図に描く
+              </label>
               <div class="actions">
                 <button type="button" data-action="random-values">数値をおまかせ</button>
+                <button type="button" data-action="undo" hidden>元に戻す</button>
                 <span class="tip" role="status"></span>
               </div>
             </form>
-            <div class="messages" id="kvl-messages" role="status"></div>
           </section>
 
           <section class="outputs" aria-label="第 2 法則の出力">
+            <p class="notice notice-error stale-note" role="status"></p>
             <article class="card" aria-labelledby="kvl-figure-heading">
               <h2 id="kvl-figure-heading">図</h2>
               <div class="figure" id="kvl-figure"></div>

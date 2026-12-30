@@ -9,6 +9,10 @@ export const KCL_MIN_BRANCHES = 3;
 export const KCL_MAX_BRANCHES = 6;
 
 const ANGLE_STEP = 5;
+const FULL_TURN = 360;
+// 導線どうしの角度がこの値より近いと，図で導線の先のラベルが重なる．
+// 短いラベル（I₁ = 3 A）を 15 度の間隔で並べると重なり，20 度では重ならない．
+export const KCL_MIN_ANGLE_GAP = 20;
 const RANDOM_VALUE_MAX = 9;
 const RANDOM_RETRY_LIMIT = 200;
 
@@ -30,8 +34,37 @@ export function kclSymbol(index) {
   return { base: 'I', sub: String(index + 1) };
 }
 
+// 角度の入力を 0〜359 の整数へ直す．整数として読めないときは null を返す．
+// 400 度や −90 度は，同じ向きを表す角度として受け取る．
+function parseAngle(input) {
+  const value = Rational.parse(String(input));
+  if (value === null || !value.isInteger()) {
+    return null;
+  }
+  const turn = BigInt(FULL_TURN);
+  return Number(((BigInt(value.toFractionString()) % turn) + turn) % turn);
+}
+
+// 角度が近すぎる導線の組を，注意の文にして返す．0 度をまたぐ組も数える．
+function closeAngleWarnings(branches) {
+  const warnings = [];
+  branches.forEach((first, index) => {
+    for (const second of branches.slice(index + 1)) {
+      const difference = Math.abs(first.angle - second.angle);
+      if (Math.min(difference, FULL_TURN - difference) < KCL_MIN_ANGLE_GAP) {
+        warnings.push(
+          `${symbolText(first.symbol)} と ${symbolText(second.symbol)} の角度が近く，図で導線やラベルが重なります．` +
+            `${KCL_MIN_ANGLE_GAP} 度以上離してください．`,
+        );
+      }
+    }
+  });
+  return warnings;
+}
+
 // 設定から，すべての電流の値が定まったモデルを作る．
 // 入力に誤りがあるときは ok が false になり，errors に理由が入る．
+// errors の field は，誤りのある欄（value または angle）を表す．
 export function computeKcl(state) {
   const errors = [];
   const branches = state.branches.map((item, index) => {
@@ -42,8 +75,12 @@ export function computeKcl(state) {
       const parsed = parsePositiveInput(item.value);
       value = parsed.value;
       if (parsed.problem) {
-        errors.push({ index, message: `${symbolText(symbol)} ${parsed.problem}` });
+        errors.push({ index, field: 'value', message: `${symbolText(symbol)} ${parsed.problem}` });
       }
+    }
+    const angle = parseAngle(item.angle);
+    if (angle === null) {
+      errors.push({ index, field: 'angle', message: `${symbolText(symbol)} の角度は，整数で入力してください．` });
     }
     return {
       index,
@@ -51,7 +88,7 @@ export function computeKcl(state) {
       known,
       direction: item.direction,
       unit: item.unit,
-      angle: item.angle,
+      angle,
       value,
       base: value === null ? null : toBase(value, item.unit),
     };
@@ -61,6 +98,7 @@ export function computeKcl(state) {
   const model = {
     ok: errors.length === 0,
     errors,
+    warnings: errors.length === 0 ? closeAngleWarnings(branches) : [],
     nodeName: state.nodeName.trim(),
     showUnknownArrow: state.showUnknownArrow,
     branches,
@@ -83,12 +121,16 @@ export function computeKcl(state) {
   return model;
 }
 
+// 流入と流出を入れ替えた向き．
+export function oppositeFlow(direction) {
+  return direction === 'in' ? 'out' : 'in';
+}
+
 // 未知の電流が実際に流れる向きと大きさ．答えが負のときは，仮定と逆の向きで正の値になる．
 export function actualUnknownFlow(model) {
   const { unknown, unknownSign } = model;
-  const reversed = unknown.direction === 'in' ? 'out' : 'in';
   return {
-    direction: unknownSign < 0 ? reversed : unknown.direction,
+    direction: unknownSign < 0 ? oppositeFlow(unknown.direction) : unknown.direction,
     magnitude: unknown.value.abs(),
   };
 }
@@ -97,7 +139,7 @@ export function actualUnknownFlow(model) {
 // 求める電流の値と符号は答えにあたるため，設定の欄（settings）には出さない．
 // 負の答えを避ける方法は，解答の欄（answer）の中で伝える．
 export function kclNotices(model) {
-  const notices = { settings: [], answer: [] };
+  const notices = { settings: [...model.warnings], answer: [] };
   if (model.ok && model.showUnknownArrow && model.unknownSign < 0) {
     notices.answer.push(`「向き」を切り替えると，${symbolText(model.unknown.symbol)} は矢印どおりの正の値になります．`);
   }
@@ -110,12 +152,12 @@ function randomInt(random, min, max) {
 
 // 導線どうしが重ならない角度の組を返す．円周を等分し，各区画の中でずらす．
 export function randomKclAngles(size, random = Math.random) {
-  const sector = 360 / size;
+  const sector = FULL_TURN / size;
   const jitterMax = Math.floor((sector * 0.3) / ANGLE_STEP) * ANGLE_STEP;
-  const offset = randomInt(random, 0, 360 / ANGLE_STEP - 1) * ANGLE_STEP;
+  const offset = randomInt(random, 0, FULL_TURN / ANGLE_STEP - 1) * ANGLE_STEP;
   return Array.from({ length: size }, (_, index) => {
     const jitter = randomInt(random, -jitterMax / ANGLE_STEP, jitterMax / ANGLE_STEP) * ANGLE_STEP;
-    return (((offset + Math.round(index * sector) + jitter) % 360) + 360) % 360;
+    return (((offset + Math.round(index * sector) + jitter) % FULL_TURN) + FULL_TURN) % FULL_TURN;
   });
 }
 

@@ -1,14 +1,12 @@
 // 第 2 法則のタブ．フォームの設定を読み，図・問題文・解答を作り直す．
 import { escapeXml } from '../core/expr.js';
 import { formatNumber, symbolText } from '../core/format.js';
-import { stepsToHtml, stepsToText } from '../core/steps.js';
-import { POSITION_NAMES, computeKvl, defaultKvlState, kvlNotices, randomKvlValues } from '../kvl/model.js';
-import { deriveKvl } from '../kvl/derive.js';
-import { kvlAllValueSteps, kvlAnswerSteps, kvlMatrixSteps, kvlProblemText, kvlSolutionSteps } from '../kvl/text.js';
-import { renderKvlSvg } from '../kvl/diagram.js';
+import { POSITION_NAMES, computeKvl, defaultKvlState, randomKvlValues } from '../kvl/model.js';
 import { bindFigureActions } from './export.js';
 import { bindCopyButtons, report } from './feedback.js';
-import { noticesHtml, optionsHtml, setHtml, symbolHtml, unitOptionsHtml } from './html.js';
+import { STALE_TEXT, cellHtml, markInvalid, noticesHtml, optionsHtml, setHtml, symbolHtml, unitOptionsHtml } from './html.js';
+import { createProblemReporter, createUndo } from './problems.js';
+import { kvlView } from './views.js';
 
 const SUB_OPTIONS = ['1', '2', '3'].map((sub) => ({ value: sub, label: sub }));
 const POLARITIES = [
@@ -22,23 +20,30 @@ const DIRECTIONS = [
 // 電源と抵抗のうち，その部品が無いときに操作できなくする入力欄．
 const DEPENDENT_FIELDS = { source: ['polarity', 'value', 'unit', 'unknown'], resistor: ['value', 'unit', 'unknown'] };
 const VALUE_KEYS = { source: 'E', resistor: 'R' };
-
-const NO_STEPS_HTML = '<p>求める量が選ばれていません．</p>';
-const NO_MATRIX_HTML = '<p>行列による解法は，求める量が 3 つの電流（起電力と抵抗がすべて既知）のときに表示します．</p>';
+const AUTO_TEXT = '自動';
 
 function checkHtml(name, checked, label) {
   return `<input type="checkbox" name="${name}" aria-label="${escapeXml(label)}"${checked ? ' checked' : ''}>`;
 }
 
 // 1 つの量（起電力・抵抗・電流）の行．cells は「置く・向き・値・単位・求める」の順に並べる．
-function rowHtml(symbol, cells) {
-  return `<tr><th scope="row">${symbolHtml(symbol)}</th>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
+function rowHtml(symbol, { present, direction, value, unit, unknown }) {
+  const cells = [
+    cellHtml('present', '置く', present, { check: true }),
+    cellHtml('direction', '向き', direction),
+    value,
+    cellHtml('unit', '単位', unit),
+    cellHtml('unknown', '求める', unknown, { check: true }),
+  ];
+  return `<tr role="row"><th scope="row" role="rowheader" class="cell-symbol">${symbolHtml(symbol)}</th>${cells.join('')}</tr>`;
 }
 
 function valueHtml(part, position, settings, name) {
-  return (
+  return cellHtml(
+    'value',
+    '値',
     `<input type="text" inputmode="decimal" autocomplete="off" name="${part}-value-${position}" ` +
-    `aria-label="${escapeXml(name)} の値" value="${escapeXml(settings.value)}">`
+      `aria-label="${escapeXml(name)} の値" value="${escapeXml(settings.value)}">`,
   );
 }
 
@@ -52,36 +57,37 @@ function groupHtml(branch, position) {
   const symbols = Object.fromEntries(['E', 'R', 'I'].map((base) => [base, { base, sub: branch.sub }]));
   const names = Object.fromEntries(Object.entries(symbols).map(([base, symbol]) => [base, symbolText(symbol)]));
   const { source, resistor, current } = branch;
-  return `<tbody>
-    <tr class="group-row">
-      <th colspan="6" scope="rowgroup">
+  return `<tbody role="rowgroup">
+    <tr class="group-row" role="row">
+      <th colspan="6" scope="rowgroup" role="rowheader">
         <span class="group-name">${place}の枝路</span>
         <label class="inline-field">添字
           <select name="sub-${position}" aria-label="${place}の枝路の添字">${optionsHtml(SUB_OPTIONS, branch.sub)}</select>
         </label>
       </th>
     </tr>
-    ${rowHtml(symbols.E, [
-      checkHtml(`source-present-${position}`, source.present, `電源 ${names.E} を置く`),
-      selectHtml(`source-polarity-${position}`, `${names.E} の極性`, optionsHtml(POLARITIES, source.polarity), 'field-polarity'),
-      valueHtml('source', position, source, names.E),
-      selectHtml(`source-unit-${position}`, `${names.E} の単位`, unitOptionsHtml('voltage', source.unit)),
-      checkHtml(`source-unknown-${position}`, source.unknown, `${names.E} を求める`),
-    ])}
-    ${rowHtml(symbols.R, [
-      checkHtml(`resistor-present-${position}`, resistor.present, `抵抗 ${names.R} を置く`),
-      '',
-      valueHtml('resistor', position, resistor, names.R),
-      selectHtml(`resistor-unit-${position}`, `${names.R} の単位`, unitOptionsHtml('resistance', resistor.unit)),
-      checkHtml(`resistor-unknown-${position}`, resistor.unknown, `${names.R} を求める`),
-    ])}
-    ${rowHtml(symbols.I, [
-      '',
-      selectHtml(`current-direction-${position}`, `${names.I} の矢印の向き`, optionsHtml(DIRECTIONS, current.direction), 'field-polarity'),
-      `<input type="text" name="current-value-${position}" aria-label="${escapeXml(names.I)} の値（自動で決まる）" placeholder="自動" readonly>`,
-      selectHtml(`current-unit-${position}`, `${names.I} の単位`, unitOptionsHtml('current', current.unit)),
-      checkHtml(`current-unknown-${position}`, current.unknown, `${names.I} を求める`),
-    ])}
+    ${rowHtml(symbols.E, {
+      present: checkHtml(`source-present-${position}`, source.present, `電源 ${names.E} を置く`),
+      direction: selectHtml(`source-polarity-${position}`, `${names.E} の向き（極性）`, optionsHtml(POLARITIES, source.polarity), 'field-polarity'),
+      value: valueHtml('source', position, source, names.E),
+      unit: selectHtml(`source-unit-${position}`, `${names.E} の単位`, unitOptionsHtml('voltage', source.unit)),
+      unknown: checkHtml(`source-unknown-${position}`, source.unknown, `${names.E} を求める`),
+    })}
+    ${rowHtml(symbols.R, {
+      present: checkHtml(`resistor-present-${position}`, resistor.present, `抵抗 ${names.R} を置く`),
+      direction: '',
+      value: valueHtml('resistor', position, resistor, names.R),
+      unit: selectHtml(`resistor-unit-${position}`, `${names.R} の単位`, unitOptionsHtml('resistance', resistor.unit)),
+      unknown: checkHtml(`resistor-unknown-${position}`, resistor.unknown, `${names.R} を求める`),
+    })}
+    ${rowHtml(symbols.I, {
+      present: '',
+      direction: selectHtml(`current-direction-${position}`, `${names.I} の矢印の向き`, optionsHtml(DIRECTIONS, current.direction), 'field-polarity'),
+      // 電流の値は起電力と抵抗から決まるため，入力欄を置かない．
+      value: cellHtml('value', '値', `<span class="auto-value" data-current-value="${position}">${AUTO_TEXT}</span>`, { control: false }),
+      unit: selectHtml(`current-unit-${position}`, `${names.I} の単位`, unitOptionsHtml('current', current.unit)),
+      unknown: checkHtml(`current-unknown-${position}`, current.unknown, `${names.I} を求める`),
+    })}
   </tbody>`;
 }
 
@@ -95,6 +101,7 @@ export function initKvlPanel({ getNotation }) {
   const table = document.getElementById('kvl-branches');
   const messages = document.getElementById('kvl-messages');
   const outputs = form.closest('.panel-body').querySelector('.outputs');
+  const staleNote = outputs.querySelector('.stale-note');
   const figure = document.getElementById('kvl-figure');
   const problem = document.getElementById('kvl-problem');
   const answer = document.getElementById('kvl-answer');
@@ -103,6 +110,8 @@ export function initKvlPanel({ getNotation }) {
   const matrix = document.getElementById('kvl-matrix');
   const showAnswer = document.getElementById('kvl-show-answer');
   const field = (name) => form.elements[name];
+  const randomButton = form.querySelector('button[data-action="random-values"]');
+  const undo = createUndo(form.querySelector('button[data-action="undo"]'), randomButton);
 
   let state = defaultKvlState();
   const current = { svg: '', problem: '', steps: '', matrix: '' };
@@ -166,55 +175,60 @@ export function initKvlPanel({ getNotation }) {
         for (const name of names) {
           field(`${part}-${name}-${position}`).disabled = !branch[part].present;
         }
-        const invalid = model.errors.some((error) => error.key === `${VALUE_KEYS[part]}${position}`);
-        field(`${part}-value-${position}`).setAttribute('aria-invalid', String(invalid));
       }
       // 求める電流の値は答えにあたるため，設定の欄には出さない．解答の欄を開くと確かめられる．
-      const current = model.branches[position].current;
-      field(`current-value-${position}`).value = model.ok && !current.unknown ? currentValueText(current) : '';
+      const branchCurrent = model.branches[position].current;
+      const shown = model.ok && !branchCurrent.unknown;
+      table.querySelector(`[data-current-value="${position}"]`).textContent = shown ? currentValueText(branchCurrent) : AUTO_TEXT;
     });
   }
+
+  // 誤りを画面へ反映する．誤りのある欄に印を付け，理由を表の下へ出す．
+  // 図・問題文・解答は最後に計算できた内容のまま残し，古い内容であることを示す．
+  function showProblems(problems) {
+    const hasProblem = problems.length > 0;
+    state.branches.forEach((_, position) => {
+      for (const [part, key] of Object.entries(VALUE_KEYS)) {
+        const invalid = problems.some((item) => item.key === `${key}${position}`);
+        markInvalid(field(`${part}-value-${position}`), invalid, messages.id);
+      }
+    });
+    outputs.dataset.stale = String(hasProblem);
+    staleNote.textContent = hasProblem && current.svg !== '' ? STALE_TEXT : '';
+    if (hasProblem) {
+      setHtml(messages, noticesHtml({ errors: problems.map((item) => item.message) }));
+    }
+  }
+
+  const reporter = createProblemReporter(form, showProblems);
 
   function update() {
     const model = computeKvl(state);
     syncFields(model);
-    const derived = model.ok ? deriveKvl(model) : null;
-    const hasUnknown = model.unknownKeys.length > 0;
-    if (!model.ok || (hasUnknown && !derived.ok)) {
-      const errors = model.ok ? [derived.reason] : model.errors.map((error) => error.message);
-      outputs.dataset.stale = 'true';
-      setHtml(messages, noticesHtml({ errors, stale: current.svg !== '' }));
+    const view = kvlView(model, getNotation(), { showAnswer: showAnswer.checked, idPrefix: 'kvl-figure' });
+    if (!view.ok) {
+      reporter.report(view.errors);
       return;
     }
-    outputs.dataset.stale = 'false';
+    reporter.report([]);
 
-    // 求める電流の符号に触れる注意は，解答の欄の中へ出す．利用者が開くまで見えない．
-    const notices = kvlNotices(model);
-    const warnings = hasUnknown ? notices.settings : [...notices.settings, derived.reason];
-    setHtml(messages, noticesHtml({ warnings }));
-
-    const notation = getNotation();
-    current.svg = renderKvlSvg(model, { ...notation, showAnswer: showAnswer.checked, idPrefix: 'kvl-figure' });
-    setHtml(figure, current.svg);
-    current.problem = kvlProblemText(model, notation);
-    problem.textContent = current.problem;
-    setHtml(
-      answer,
-      hasUnknown ? stepsToHtml(kvlAnswerSteps(model), notation) + noticesHtml({ warnings: notices.answer }) : NO_STEPS_HTML,
-    );
-    setHtml(values, stepsToHtml(kvlAllValueSteps(model), notation));
-
-    const solution = hasUnknown ? kvlSolutionSteps(model) : null;
-    current.steps = solution ? stepsToText(solution, notation) : '';
-    setHtml(steps, solution ? stepsToHtml(solution, notation) : NO_STEPS_HTML);
-
-    const byMatrix = kvlMatrixSteps(model);
-    current.matrix = byMatrix ? stepsToText(byMatrix, notation) : '';
-    setHtml(matrix, byMatrix ? stepsToHtml(byMatrix, notation) : NO_MATRIX_HTML);
+    setHtml(messages, view.messagesHtml);
+    current.svg = view.svg;
+    setHtml(figure, view.svg);
+    current.problem = view.problem;
+    problem.textContent = view.problem;
+    setHtml(answer, view.answerHtml);
+    setHtml(values, view.valuesHtml);
+    current.steps = view.stepsText;
+    setHtml(steps, view.stepsHtml);
+    current.matrix = view.matrixText;
+    setHtml(matrix, view.matrixHtml);
   }
 
   form.addEventListener('input', (event) => {
     const { name } = event.target;
+    // 手で設定を変えたあとは，おまかせの前へ戻す操作を出さない．戻すと，その変更も失われるためである．
+    undo.clear();
     if (name.startsWith('sub-')) {
       const position = Number(name.slice('sub-'.length));
       const previousSub = state.branches[position].sub;
@@ -229,8 +243,15 @@ export function initKvlPanel({ getNotation }) {
   });
   form.addEventListener('submit', (event) => event.preventDefault());
   form.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-action="random-values"]');
+    const button = event.target.closest('button[data-action]');
     if (!button) {
+      return;
+    }
+    if (button.dataset.action === 'undo') {
+      state = undo.take();
+      writeForm();
+      update();
+      report(button, true, '元に戻しました');
       return;
     }
     readForm();
@@ -239,6 +260,7 @@ export function initKvlPanel({ getNotation }) {
       report(button, false, '条件に合う数値が見つかりませんでした');
       return;
     }
+    undo.offer(state);
     state = next;
     writeForm();
     update();

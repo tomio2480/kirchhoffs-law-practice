@@ -1,7 +1,9 @@
 // コピーや保存の結果を，ボタンの隣の文で知らせる．
 // 文を出す要素は role="status" を持ち，画面の表示と読み上げを兼ねる．
 
-const FEEDBACK_MS = 3000;
+// できたことを知らせる文は，この時間のあとに消す．できなかったことを知らせる文は，
+// 見逃すと原因に気づけないため，次の操作まで残す．
+const DONE_MS = 5000;
 const NBSP = '\u00a0';
 const timers = new WeakMap();
 let lastMessage = '';
@@ -20,12 +22,15 @@ export function report(button, ok, message) {
   requestAnimationFrame(() => {
     tip.textContent = text;
   });
+  if (!ok) {
+    return;
+  }
   timers.set(
     tip,
     setTimeout(() => {
       tip.textContent = '';
       delete tip.dataset.state;
-    }, FEEDBACK_MS),
+    }, DONE_MS),
   );
 }
 

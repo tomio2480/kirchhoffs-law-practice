@@ -139,12 +139,75 @@ test('負の答えは矢印と逆向きであることを解答に示す', () =>
 });
 
 test('設定の欄へ出す注意は，求める電流の値にも符号にも触れない', () => {
-  const negative = computeKcl(stateWith({ unknownIndex: 2 }, [branch('in', '1'), branch('out', '3'), branch('out', '')]));
-  const zero = computeKcl(stateWith({ unknownIndex: 2 }, [branch('in', '3'), branch('out', '3'), branch('out', '')]));
+  const spread = (first, second) => [branch('in', first, 'A', 180), branch('out', second, 'A', 0), branch('out', '', 'A', 270)];
+  const negative = computeKcl(stateWith({ unknownIndex: 2 }, spread('1', '3')));
+  const zero = computeKcl(stateWith({ unknownIndex: 2 }, spread('3', '3')));
   assert.equal(negative.unknownSign, -1);
   assert.equal(zero.unknownSign, 0);
   for (const model of [negative, zero, computeKcl(defaultKclState())]) {
     assert.deepEqual(kclNotices(model).settings, []);
+  }
+});
+
+test('角度は整数の文字として受け取り，0〜359 度へ直して使う', () => {
+  const model = computeKcl(
+    stateWith({ unknownIndex: 2 }, [branch('in', '1', 'A', '400'), branch('out', '3', 'A', '-90'), branch('out', '', 'A', ' １８０ ')]),
+  );
+  assert.equal(model.ok, true);
+  assert.deepEqual(model.branches.map((item) => item.angle), [40, 270, 180]);
+  // 数値で渡した角度も，同じように受け取る．
+  assert.deepEqual(computeKcl(defaultKclState()).branches.map((item) => item.angle), [160, 245, 20, 300]);
+});
+
+test('整数として読めない角度は，量と欄を示して誤りとして返す', () => {
+  for (const text of ['', 'abc', '12.5', '1e2']) {
+    const model = computeKcl(
+      stateWith({ unknownIndex: 2 }, [branch('in', '1', 'A', text), branch('out', '3', 'A', 0), branch('out', '', 'A', 270)]),
+    );
+    assert.equal(model.ok, false, `「${text}」を角度として受け付けた`);
+    assert.deepEqual(model.errors.map(({ index, field }) => ({ index, field })), [{ index: 0, field: 'angle' }]);
+    assert.equal(model.errors[0].message, 'I₁ の角度は，整数で入力してください．');
+  }
+  // 求める電流の導線も図に描くため，角度を確かめる．値の誤りとは欄で区別する．
+  const both = computeKcl(
+    stateWith({ unknownIndex: 2 }, [branch('in', 'abc', 'A', 180), branch('out', '3', 'A', 0), branch('out', '', 'A', 'x')]),
+  );
+  assert.deepEqual(both.errors.map(({ index, field }) => ({ index, field })), [
+    { index: 0, field: 'value' },
+    { index: 2, field: 'angle' },
+  ]);
+});
+
+test('角度の近い導線があるときは，設定の欄へ出す注意で知らせる', () => {
+  const withAngles = (first, second) =>
+    computeKcl(stateWith({ unknownIndex: 2 }, [branch('in', '1', 'A', first), branch('out', '3', 'A', second), branch('out', '', 'A', 180)]));
+  // 350 度と 5 度は，0 度をまたいで 15 度しか離れていない．
+  const close = kclNotices(withAngles(350, 5)).settings;
+  assert.equal(close.length, 1);
+  assert.equal(close[0], 'I₁ と I₂ の角度が近く，図で導線やラベルが重なります．20 度以上離してください．');
+  assert.equal(kclNotices(withAngles(90, 90)).settings.length, 1);
+  assert.deepEqual(kclNotices(withAngles(350, 10)).settings, []);
+  assert.deepEqual(kclNotices(withAngles(90, 110)).settings, []);
+});
+
+test('矢印を描かない出題の解答用の図は，仮定した向きと答えの符号のどの組でも実際の向きを示す', () => {
+  // 既知の 2 本の差は 2 A．流入が多ければ残りは流出し，流出が多ければ残りは流入する．
+  const cases = [
+    { assumed: 'out', inflow: '3', outflow: '1', actual: 'out', label: '流出' },
+    { assumed: 'out', inflow: '1', outflow: '3', actual: 'in', label: '流入' },
+    { assumed: 'in', inflow: '3', outflow: '1', actual: 'out', label: '流出' },
+    { assumed: 'in', inflow: '1', outflow: '3', actual: 'in', label: '流入' },
+  ];
+  for (const { assumed, inflow, outflow, actual, label } of cases) {
+    const wires = (direction) => [branch('in', inflow, 'A', 180), branch('out', outflow, 'A', 0), branch(direction, '', 'A', 270)];
+    const hidden = computeKcl(stateWith({ unknownIndex: 2, showUnknownArrow: false }, wires(assumed)));
+    const answered = renderKclSvg(hidden, { showAnswer: true });
+    assert.equal(count(answered, /class="arrow"/g), 3);
+    assert.match(answered, new RegExp(`I₃ = 2 A が${label}`), `仮定 ${assumed}，流入 ${inflow} A のとき`);
+    // 実際の向きの矢印を描いて出題したときの解答用の図と，同じ図になる．
+    const drawn = computeKcl(stateWith({ unknownIndex: 2 }, wires(actual)));
+    assert.equal(drawn.unknown.value.toFractionString(), '2');
+    assert.equal(answered, renderKclSvg(drawn, { showAnswer: true }));
   }
 });
 
