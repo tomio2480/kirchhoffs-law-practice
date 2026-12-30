@@ -77,6 +77,7 @@ node tools/dev-server.mjs
 | `js/kcl/` | 第 1 法則の計算，問題文，図 |
 | `js/kvl/` | 第 2 法則の計算，途中式，問題文，図 |
 | `js/ui/` | フォーム，タブ，コピー，保存 |
+| `js/main.js`，`js/manual.js` | ツールのページとマニュアルのページの入口 |
 | `js/manual/` | マニュアルに載せる図と途中式の例 |
 | `tests/` | `node --test` で動かすテスト |
 | `tools/` | 手元で確かめるための配信サーバー |

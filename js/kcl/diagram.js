@@ -1,5 +1,6 @@
 // 第 1 法則の図．接続点から任意の角度へ導線を伸ばし，線の上に電流の矢印を置く．
 import { quantityText, symbolText } from '../core/format.js';
+import { actualUnknownFlow } from './model.js';
 import {
   DEFAULT_DIAGRAM_OPTIONS,
   FONT_SIZE,
@@ -55,15 +56,32 @@ function widestGapAngle(angles) {
   return best.middle;
 }
 
+const FLOW_NAMES = { in: '流入', out: '流出' };
+
+// 導線に描く矢印の向きと，ラベルに書く値を決める．
+// 矢印を描かない出題では，向きも答えに含まれる．解答用の図には，仮定した向きでなく，
+// 実際に流れる向きの矢印と正の値を描く．電流が 0 のときは矢印を描かない．
+function drawnFlow(model, branch, showAnswer) {
+  if (branch.known || model.showUnknownArrow) {
+    return { arrow: true, direction: branch.direction, value: branch.value };
+  }
+  if (!showAnswer) {
+    return { arrow: false, direction: branch.direction, value: branch.value };
+  }
+  const actual = actualUnknownFlow(model);
+  return { arrow: model.unknownSign !== 0, direction: actual.direction, value: actual.magnitude };
+}
+
 export function kclAltText(model, options = {}) {
   const node = model.nodeName ? `接続点 ${model.nodeName} ` : '接続点';
   const items = model.branches.map((branch) => {
-    const flow = branch.direction === 'in' ? '流入' : '流出';
+    const flow = drawnFlow(model, branch, options.showAnswer);
     if (branch.known || options.showAnswer) {
-      return `${quantityText(branch.symbol, branch.value, branch.unit, options)} が${flow}`;
+      const text = quantityText(branch.symbol, flow.value, branch.unit, options);
+      return flow.arrow ? `${text} が${FLOW_NAMES[flow.direction]}` : `${text} で電流は流れない`;
     }
     return model.showUnknownArrow
-      ? `${symbolText(branch.symbol)} は値が未知で${flow}の向き`
+      ? `${symbolText(branch.symbol)} は値が未知で${FLOW_NAMES[flow.direction]}の向き`
       : `${symbolText(branch.symbol)} は値も向きも未知`;
   });
   return `${node}に ${model.branches.length} 本の導線が集まる図．${items.join('，')}．`;
@@ -90,8 +108,9 @@ export function renderKclSvg(model, options = {}) {
     wires.push(wire(0, 0, endX, endY));
     grow(endX, endX, endY, endY);
 
-    if (branch.known || model.showUnknownArrow) {
-      const inward = branch.direction === 'in' ? -1 : 1;
+    const flow = drawnFlow(model, branch, settings.showAnswer);
+    if (flow.arrow) {
+      const inward = flow.direction === 'in' ? -1 : 1;
       arrows.push(
         arrowHead({
           x: WIRE_LENGTH * ARROW_POSITION * ux,
@@ -103,7 +122,7 @@ export function renderKclSvg(model, options = {}) {
       );
     }
 
-    const parts = labelParts({ symbol: branch.symbol, value: branch.value, unitId: branch.unit, known: branch.known }, settings);
+    const parts = labelParts({ symbol: branch.symbol, value: flow.value, unitId: branch.unit, known: branch.known }, settings);
     const place = placeLabel(parts, ux, uy);
     labels.push(textElement({ x: place.x, y: place.y, anchor: place.anchor, parts }));
     grow(place.left, place.right, place.y - FONT_SIZE, place.y + FONT_SIZE * 0.4);

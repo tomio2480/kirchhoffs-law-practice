@@ -2,7 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Rational } from '../js/core/rational.js';
 import { stepsToHtml, stepsToText } from '../js/core/steps.js';
-import { defaultKclState, computeKcl, randomKclValues, randomKclAngles, resizeKclBranches } from '../js/kcl/model.js';
+import {
+  defaultKclState,
+  computeKcl,
+  kclNotices,
+  randomKclValues,
+  randomKclAngles,
+  resizeKclBranches,
+} from '../js/kcl/model.js';
 import { kclProblemText, kclAnswerSteps, kclSolutionSteps } from '../js/kcl/text.js';
 import { renderKclSvg } from '../js/kcl/diagram.js';
 import { count, seededRandom, xmlProblem } from './helpers.js';
@@ -129,6 +136,57 @@ test('負の答えは矢印と逆向きであることを解答に示す', () =>
   const answer = stepsToText(kclAnswerSteps(model));
   assert.ok(answer.includes('I₃ = −2 A'), answer);
   assert.match(answer, /図の矢印と逆向きに 2 A/);
+});
+
+test('設定の欄へ出す注意は，求める電流の値にも符号にも触れない', () => {
+  const negative = computeKcl(stateWith({ unknownIndex: 2 }, [branch('in', '1'), branch('out', '3'), branch('out', '')]));
+  const zero = computeKcl(stateWith({ unknownIndex: 2 }, [branch('in', '3'), branch('out', '3'), branch('out', '')]));
+  assert.equal(negative.unknownSign, -1);
+  assert.equal(zero.unknownSign, 0);
+  for (const model of [negative, zero, computeKcl(defaultKclState())]) {
+    assert.deepEqual(kclNotices(model).settings, []);
+  }
+});
+
+test('負の答えを避ける方法は，解答の欄へ出す注意として返す', () => {
+  const branches = [branch('in', '1'), branch('out', '3'), branch('out', '')];
+  const notices = kclNotices(computeKcl(stateWith({ unknownIndex: 2 }, branches)));
+  assert.equal(notices.answer.length, 1);
+  assert.match(notices.answer[0], /「向き」を切り替えると/);
+  // 矢印を描かない出題では，向きも答えに含まれる．切り替える矢印が無いため，注意を出さない．
+  assert.deepEqual(kclNotices(computeKcl(stateWith({ unknownIndex: 2, showUnknownArrow: false }, branches))).answer, []);
+  assert.deepEqual(kclNotices(computeKcl(defaultKclState())).answer, []);
+});
+
+test('矢印を描かない出題の解答用の図は，実際の向きの矢印と大きさを示す', () => {
+  // 流入 1 A と流出 3 A．残りの導線を流出と仮定すると −2 A，すなわち 2 A の流入になる．
+  const assumedOut = [branch('in', '1', 'A', 180), branch('out', '3', 'A', 0), branch('out', '', 'A', 270)];
+  const model = computeKcl(stateWith({ unknownIndex: 2, showUnknownArrow: false }, assumedOut));
+  assert.equal(model.unknown.value.toFractionString(), '-2');
+  assert.equal(count(renderKclSvg(model), /class="arrow"/g), 2);
+
+  const answered = renderKclSvg(model, { showAnswer: true });
+  assert.equal(xmlProblem(answered), null);
+  assert.equal(count(answered, /class="arrow"/g), 3);
+  assert.match(answered, /=\u00a02\u00a0A/);
+  assert.doesNotMatch(answered, /−/);
+  assert.match(answered, /I₃ = 2 A が流入/);
+
+  // 流入の矢印を描いて出題したときの解答用の図と，同じ図になる．
+  const drawnIn = [branch('in', '1', 'A', 180), branch('out', '3', 'A', 0), branch('in', '', 'A', 270)];
+  const reference = computeKcl(stateWith({ unknownIndex: 2 }, drawnIn));
+  assert.equal(reference.unknown.value.toFractionString(), '2');
+  assert.equal(answered, renderKclSvg(reference, { showAnswer: true }));
+});
+
+test('矢印を描かない出題で答えが 0 のとき，解答用の図に矢印を足さない', () => {
+  const model = computeKcl(
+    stateWith({ unknownIndex: 2, showUnknownArrow: false }, [branch('in', '3', 'A', 180), branch('out', '3', 'A', 0), branch('out', '', 'A', 270)]),
+  );
+  const answered = renderKclSvg(model, { showAnswer: true });
+  assert.equal(count(answered, /class="arrow"/g), 2);
+  assert.match(answered, /=\u00a00\u00a0A/);
+  assert.match(answered, /I₃ = 0 A で電流は流れない/);
 });
 
 test('図は導線の本数だけ線を描き，未知の値を伏せる', () => {

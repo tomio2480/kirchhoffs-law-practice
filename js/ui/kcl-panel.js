@@ -1,8 +1,16 @@
 // 第 1 法則のタブ．フォームの設定を読み，図・問題文・解答を作り直す．
 import { escapeXml } from '../core/expr.js';
 import { stepsToHtml, stepsToText } from '../core/steps.js';
-import { MAX_EXACT_DECIMALS, quantityText, symbolText } from '../core/format.js';
-import { computeKcl, defaultKclState, kclSymbol, randomKclAngles, randomKclValues, resizeKclBranches } from '../kcl/model.js';
+import { MAX_EXACT_DECIMALS, symbolText } from '../core/format.js';
+import {
+  computeKcl,
+  defaultKclState,
+  kclNotices,
+  kclSymbol,
+  randomKclAngles,
+  randomKclValues,
+  resizeKclBranches,
+} from '../kcl/model.js';
 import { kclAnswerSteps, kclProblemText, kclSolutionSteps } from '../kcl/text.js';
 import { renderKclSvg } from '../kcl/diagram.js';
 import { bindFigureActions } from './export.js';
@@ -107,20 +115,15 @@ export function initKclPanel({ getNotation }) {
     outputs.dataset.stale = 'false';
 
     const notation = getNotation();
-    const warnings = [];
-    if (model.unknownSign < 0) {
-      const text = quantityText(model.unknown.symbol, model.unknown.value, model.unknown.unit, notation);
-      warnings.push(`${text} と負の値になります．「向き」を切り替えると，矢印どおりの正の値になります．`);
-    } else if (model.unknownSign === 0) {
-      warnings.push(`${symbolText(model.unknown.symbol)} は 0 になります．この導線に電流は流れません．`);
-    }
-    setHtml(messages, noticesHtml({ warnings }));
+    // 求める電流の値と符号に触れる注意は，解答の欄の中へ出す．利用者が開くまで見えない．
+    const notices = kclNotices(model);
+    setHtml(messages, noticesHtml({ warnings: notices.settings }));
 
     current.svg = renderKclSvg(model, { ...notation, showAnswer: showAnswer.checked, idPrefix: 'kcl-figure' });
     setHtml(figure, current.svg);
     current.problem = kclProblemText(model, notation);
     problem.textContent = current.problem;
-    setHtml(answer, stepsToHtml(kclAnswerSteps(model, notation), notation));
+    setHtml(answer, stepsToHtml(kclAnswerSteps(model, notation), notation) + noticesHtml({ warnings: notices.answer }));
     const solution = kclSolutionSteps(model, notation);
     current.steps = stepsToText(solution, notation);
     setHtml(steps, stepsToHtml(solution, notation));

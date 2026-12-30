@@ -5,6 +5,7 @@ import { num, op, quantityTokens, sumTokens, sym, unit } from '../core/expr.js';
 import { eq, para } from '../core/steps.js';
 import { fromBase, unitLabel } from '../core/units.js';
 import { DEFAULT_TEXT_OPTIONS, applyPunctuation, askVerb } from '../core/problem.js';
+import { actualUnknownFlow } from './model.js';
 
 const { ONE } = Rational;
 
@@ -43,10 +44,10 @@ export function kclAnswerSteps(model, options = {}) {
   const { unknown } = model;
   const magnitude = valueText(unknown.value.abs(), unknown.unit, options);
   if (!model.showUnknownArrow) {
-    const actual = model.unknownSign < 0 ? opposite(unknown.direction) : unknown.direction;
+    const actual = actualUnknownFlow(model);
     return [
-      eq(quantityTokens(unknown.symbol, unknown.value.abs(), unknown.unit)),
-      para(model.unknownSign === 0 ? 'この導線に電流は流れない．' : `向きは，${DIRECTION_PHRASE[actual]}である．`),
+      eq(quantityTokens(unknown.symbol, actual.magnitude, unknown.unit)),
+      para(model.unknownSign === 0 ? 'この導線に電流は流れない．' : `向きは，${DIRECTION_PHRASE[actual.direction]}である．`),
     ];
   }
   const steps = [eq(quantityTokens(unknown.symbol, unknown.value, unknown.unit))];

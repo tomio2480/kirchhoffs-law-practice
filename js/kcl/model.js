@@ -83,6 +83,27 @@ export function computeKcl(state) {
   return model;
 }
 
+// 未知の電流が実際に流れる向きと大きさ．答えが負のときは，仮定と逆の向きで正の値になる．
+export function actualUnknownFlow(model) {
+  const { unknown, unknownSign } = model;
+  const reversed = unknown.direction === 'in' ? 'out' : 'in';
+  return {
+    direction: unknownSign < 0 ? reversed : unknown.direction,
+    magnitude: unknown.value.abs(),
+  };
+}
+
+// 画面に出す注意を，出す場所ごとに分けて返す．
+// 求める電流の値と符号は答えにあたるため，設定の欄（settings）には出さない．
+// 負の答えを避ける方法は，解答の欄（answer）の中で伝える．
+export function kclNotices(model) {
+  const notices = { settings: [], answer: [] };
+  if (model.ok && model.showUnknownArrow && model.unknownSign < 0) {
+    notices.answer.push(`「向き」を切り替えると，${symbolText(model.unknown.symbol)} は矢印どおりの正の値になります．`);
+  }
+  return notices;
+}
+
 function randomInt(random, min, max) {
   return min + Math.floor(random() * (max - min + 1));
 }

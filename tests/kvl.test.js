@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Rational } from '../js/core/rational.js';
 import { stepsToText } from '../js/core/steps.js';
 import { symbolText } from '../js/core/format.js';
-import { defaultKvlState, computeKvl, evaluateSide, randomKvlValues } from '../js/kvl/model.js';
+import { defaultKvlState, computeKvl, evaluateSide, kvlNotices, randomKvlValues } from '../js/kvl/model.js';
 import { deriveKvl } from '../js/kvl/derive.js';
 import { kvlProblemText, kvlAnswerSteps, kvlSolutionSteps, kvlMatrixSteps } from '../js/kvl/text.js';
 import { renderKvlSvg } from '../js/kvl/diagram.js';
@@ -42,6 +43,48 @@ function assertKirchhoff(model) {
   }
 }
 
+// モデルが立てた式を使わずに，別の解き方で電流を確かめる．
+// 接続点 b を基準にした接続点 a の電位を求め，各枝路を上向きに流れる電流を出す．
+// 抵抗の無い枝路があるときは，その枝路の起電力が電位を決める．
+function upwardCurrentsByNodePotential(model) {
+  const { ZERO, ONE } = Rational;
+  const sum = (items, term) => items.reduce((total, item) => total.add(term(item)), ZERO);
+  const emf = ({ source }) => {
+    if (!source.present) {
+      return ZERO;
+    }
+    return source.polarity === 'up' ? source.base : source.base.neg();
+  };
+  const resistive = model.branches.filter((branch) => branch.resistor.present);
+  const direct = model.branches.filter((branch) => !branch.resistor.present);
+  assert.ok(direct.length <= 1, '抵抗の無い枝路が 2 本以上あるのに解けている');
+  const potential =
+    direct.length === 1
+      ? emf(direct[0])
+      : sum(resistive, (branch) => emf(branch).div(branch.resistor.base)).div(
+          sum(resistive, (branch) => ONE.div(branch.resistor.base)),
+        );
+  const upward = new Map(
+    resistive.map((branch) => [branch.position, emf(branch).sub(potential).div(branch.resistor.base)]),
+  );
+  for (const branch of direct) {
+    upward.set(branch.position, sum([...upward.values()], (value) => value).neg());
+  }
+  return upward;
+}
+
+function assertMatchesNodePotential(model) {
+  const expected = upwardCurrentsByNodePotential(model);
+  for (const { position, current } of model.branches) {
+    const upward = current.direction === 'up' ? current.base : current.base.neg();
+    assert.equal(
+      upward.eq(expected.get(position)),
+      true,
+      `枝路 ${position} の電流が，電位から求めた値と一致しない: ${upward.toFractionString()} と ${expected.get(position).toFractionString()}`,
+    );
+  }
+}
+
 test('既定の回路は電流が 1 A，3 A，2 A（左・中央・右）になる', () => {
   const model = computeKvl(defaultKvlState());
   assert.equal(model.ok, true);
@@ -77,6 +120,7 @@ test('どの設定でも解はキルヒホッフの法則の式をすべて満�
     }
     solved += 1;
     assertKirchhoff(model);
+    assertMatchesNodePotential(model);
     const derived = deriveKvl(model);
     assert.equal(derived.ok, true, '電流を未知とする途中式が作れない');
     for (const [key, value] of derived.values) {
@@ -84,6 +128,60 @@ test('どの設定でも解はキルヒホッフの法則の式をすべて満�
     }
   }
   assert.ok(solved > 150, `解けた回路が少ない: ${solved}`);
+});
+
+test('下向きに置いた電源は，起電力が逆の符号で効く', () => {
+  // 左は 14 V（上が正極）と 2 Ω，中央は 3 Ω，右は 6 V（下が正極）と 6 Ω．
+  // 接続点 b を基準にした a の電位は (14/2 − 6/6) ÷ (1/2 + 1/3 + 1/6) = 6 V．
+  // 上向きの電流は，左 (14 − 6)/2 = 4 A，中央 (0 − 6)/3 = −2 A，右 (−6 − 6)/6 = −2 A．
+  const state = stateWith((draft) => {
+    draft.branches[LEFT].source.value = '14';
+    draft.branches[LEFT].resistor.value = '2';
+    draft.branches[MIDDLE].resistor.value = '3';
+    draft.branches[RIGHT].source.value = '6';
+    draft.branches[RIGHT].source.polarity = 'down';
+    draft.branches[RIGHT].resistor.value = '6';
+  });
+  // 既定の矢印は，左が上向き，中央が下向き，右が上向き．
+  assert.deepEqual(currents(computeKvl(state)), ['4', '2', '-2']);
+  state.branches[RIGHT].current.direction = 'down';
+  assert.deepEqual(currents(computeKvl(state)), ['4', '2', '2']);
+});
+
+test('図の電源は，正極の側に長い線を描く', () => {
+  const sources = (svg) =>
+    [...svg.matchAll(/<g class="source">(.*?)<\/g>/g)].map(([, group]) =>
+      [...group.matchAll(/<line x1="([-\d.]+)" y1="([-\d.]+)" x2="([-\d.]+)"/g)].map(([, x1, y, x2]) => ({
+        y: Number(y),
+        length: Number(x2) - Number(x1),
+      })),
+    );
+  const longIsUpper = ([first, second]) => (first.y < second.y ? first.length > second.length : second.length > first.length);
+
+  // 既定の回路は，左と右の枝路に上が正極の電源を持つ．
+  const upward = sources(renderKvlSvg(computeKvl(defaultKvlState())));
+  assert.deepEqual(upward.map(longIsUpper), [true, true]);
+  const flipped = stateWith((draft) => {
+    draft.branches[RIGHT].source.polarity = 'down';
+  });
+  assert.deepEqual(sources(renderKvlSvg(computeKvl(flipped))).map(longIsUpper), [true, false]);
+});
+
+test('求める電流が負になる注意は，解答の欄へ出す分に入れる', () => {
+  // 既定の回路で中央の矢印を上向きにすると，I₃ = −3 A になる．
+  const state = stateWith((draft) => {
+    draft.branches[MIDDLE].current.direction = 'up';
+  });
+  const asked = kvlNotices(computeKvl(state));
+  assert.deepEqual(asked.settings, []);
+  assert.equal(asked.answer.length, 1);
+  assert.match(asked.answer[0], /^I₃ は負の値です．/);
+
+  // 電流を既知として図に示す出題では，値を伏せる必要が無い．
+  setUnknowns(state, ['E0']);
+  const shown = kvlNotices(computeKvl(state));
+  assert.equal(shown.settings.filter((text) => text.startsWith('I₃ は負の値です．')).length, 1);
+  assert.deepEqual(shown.answer, []);
 });
 
 test('抵抗だけの枝路 3 本では電流が流れない', () => {

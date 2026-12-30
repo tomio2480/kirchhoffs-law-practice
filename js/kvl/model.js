@@ -217,6 +217,23 @@ export function computeKvl(state) {
   return model;
 }
 
+// 画面に出す注意を，出す場所ごとに分けて返す．
+// 求める電流の符号は答えにあたるため，設定の欄（settings）でなく解答の欄（answer）へ出す．
+// 既知として図に示す電流は値が見えているので，設定の欄へ出す．
+export function kvlNotices(model) {
+  const notices = { settings: [...model.warnings], answer: [] };
+  if (!model.ok) {
+    return notices;
+  }
+  for (const { current } of model.branches) {
+    if (current.value.sign() < 0) {
+      const place = current.unknown ? notices.answer : notices.settings;
+      place.push(`${symbolText(current.symbol)} は負の値です．矢印の向きを切り替えると，正の値になります．`);
+    }
+  }
+  return notices;
+}
+
 function randomInt(random, min, max) {
   return min + Math.floor(random() * (max - min + 1));
 }

@@ -2,7 +2,7 @@
 import { escapeXml } from '../core/expr.js';
 import { formatNumber, symbolText } from '../core/format.js';
 import { stepsToHtml, stepsToText } from '../core/steps.js';
-import { POSITION_NAMES, computeKvl, defaultKvlState, randomKvlValues } from '../kvl/model.js';
+import { POSITION_NAMES, computeKvl, defaultKvlState, kvlNotices, randomKvlValues } from '../kvl/model.js';
 import { deriveKvl } from '../kvl/derive.js';
 import { kvlAllValueSteps, kvlAnswerSteps, kvlMatrixSteps, kvlProblemText, kvlSolutionSteps } from '../kvl/text.js';
 import { renderKvlSvg } from '../kvl/diagram.js';
@@ -188,15 +188,9 @@ export function initKvlPanel({ getNotation }) {
     }
     outputs.dataset.stale = 'false';
 
-    const warnings = [...model.warnings];
-    if (!hasUnknown) {
-      warnings.push(derived.reason);
-    }
-    for (const branch of model.branches) {
-      if (branch.current.value.sign() < 0) {
-        warnings.push(`${symbolText(branch.current.symbol)} は負の値です．矢印の向きを切り替えると，正の値になります．`);
-      }
-    }
+    // 求める電流の符号に触れる注意は，解答の欄の中へ出す．利用者が開くまで見えない．
+    const notices = kvlNotices(model);
+    const warnings = hasUnknown ? notices.settings : [...notices.settings, derived.reason];
     setHtml(messages, noticesHtml({ warnings }));
 
     const notation = getNotation();
@@ -204,7 +198,10 @@ export function initKvlPanel({ getNotation }) {
     setHtml(figure, current.svg);
     current.problem = kvlProblemText(model, notation);
     problem.textContent = current.problem;
-    setHtml(answer, hasUnknown ? stepsToHtml(kvlAnswerSteps(model), notation) : NO_STEPS_HTML);
+    setHtml(
+      answer,
+      hasUnknown ? stepsToHtml(kvlAnswerSteps(model), notation) + noticesHtml({ warnings: notices.answer }) : NO_STEPS_HTML,
+    );
     setHtml(values, stepsToHtml(kvlAllValueSteps(model), notation));
 
     const solution = hasUnknown ? kvlSolutionSteps(model) : null;
