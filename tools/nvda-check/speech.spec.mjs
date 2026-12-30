@@ -6,16 +6,35 @@ import { nvdaTest as test } from '@guidepup/playwright';
 import { expect } from '@playwright/test';
 
 const OUT_DIR = fileURLToPath(new URL('./out/', import.meta.url));
-// 通知は操作より遅れて出る．誤りの文は，入力が止まってから 0.8 秒後に出る場合がある．
-const NOTICE_WAIT_MS = 1500;
+const TOOL = { path: '/', ready: '#kcl-branches tr' };
+// 読点と句点に使う字で，読み上げがどう変わるかを比べるページ．
+const PUNCTUATION = { path: '/tools/nvda-check/fixtures/punctuation.html', ready: '#ideographic' };
+// 設定の表の列数．行の見出しの列を含む．
+const TABLE_COLUMNS = 6;
+// 「図」の見出しは，ページの題を除いて 3 つ目にある．
+const HEADINGS_BEFORE_FIGURE = 3;
 const HEADING_LIMIT = 12;
 const READ_LIMIT = 40;
 const STEPS_READ_LIMIT = 25;
+const FIGURE_READ_LIMIT = 14;
+const KVL_TABLE_READ_LIMIT = 30;
+const PUNCTUATION_READ_LIMIT = 4;
 const NARROW_VIEWPORT = { width: 375, height: 800 };
+const NO_SPEECH = '（読み上げなし）';
+const PHRASE_SEPARATOR = ' ／ ';
+// 記号を含まない字の並び．NVDA は記号を別の語に読み替えるため，比べる対象から外す．
+const PLAIN_RUN = /[\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Han}A-Za-z0-9ー ]+/gu;
+
+// 既定では，操作ごとに最初の 1 句だけが記録に残る．続きの句も残すため，すべてを取り込む．
+test.use({ nvdaStartOptions: { capture: true } });
 
 // 記録を 1 行に収める．改行は読み上げの区切りではないため，空白に置き換える．
 function oneLine(text) {
   return String(text ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function withoutSpaces(text) {
+  return String(text ?? '').replace(/\s+/g, '');
 }
 
 // ログの文字コードが崩れたときに復元できるよう，ASCII だけの JSON でも出す．
@@ -26,21 +45,49 @@ function asciiJson(value) {
   );
 }
 
+// 画面の文のうち，記号を含まない最も長い部分が，読み上げに含まれるかを調べる．
+function findInSpeech(log, shown) {
+  const runs = (shown.match(PLAIN_RUN) ?? []).map((run) => run.trim());
+  const fragment = runs.reduce((best, run) => (run.length > best.length ? run : best), '');
+  const included = fragment !== '' && withoutSpaces(log.join(' ')).includes(withoutSpaces(fragment));
+  return { fragment, included };
+}
+
+// 画面を開き，NVDA の読み上げ位置をページの先頭へ置く．
+async function openPage({ nvda, page }, { path, ready }) {
+  await page.goto(path, { waitUntil: 'load' });
+  await expect(page.locator(ready).first()).toBeVisible();
+  await nvda.navigateToWebContent();
+}
+
 // 筋書きを 1 つ実行し，操作と読み上げの対をファイルへ書き出す．
-// 途中で失敗しても，そこまでの記録を残す．
-async function recordScenario({ nvda, page }, { file, title }, run) {
+// 例外で失敗しても，そこまでの記録を残す．
+async function recordScenario({ nvda, page }, { file, title, target = TOOL }, run) {
   const steps = [];
   const notes = [];
+  const note = (text) => notes.push(oneLine(text));
+  // 操作の前後で記録の長さを比べ，その操作で増えた句だけを取り出す．
   const say = async (action, operate) => {
+    const before = (await nvda.spokenPhraseLog()).length;
     await operate();
-    steps.push({ action, spoken: oneLine(await nvda.lastSpokenPhrase()) });
+    const added = (await nvda.spokenPhraseLog()).slice(before).map(oneLine);
+    const spoken = added.filter((phrase) => phrase !== '').join(PHRASE_SEPARATOR);
+    steps.push({ action, spoken });
+    return spoken;
+  };
+  // 画面に出た文が読み上げに含まれたかを，覚え書きに残す．
+  const noteSpeechOf = async (label, shown) => {
+    note(`画面に出た${label}: 「${shown}」`);
+    const { fragment, included } = findInSpeech(await nvda.spokenPhraseLog(), shown);
+    note(`${label}のうち「${fragment}」が読み上げに${included ? '含まれた' : '含まれなかった'}`);
   };
   let failure = null;
   try {
-    await run({ say, note: (text) => notes.push(oneLine(text)) });
+    await openPage({ nvda, page }, target);
+    await run({ say, note, noteSpeechOf });
   } catch (error) {
     failure = error;
-    notes.push(`途中で失敗した: ${oneLine(error?.message)}`);
+    note(`途中で失敗した: ${error?.message}`);
   }
   const fullLog = (await nvda.spokenPhraseLog().catch(() => [])).map(oneLine);
   const viewport = page.viewportSize();
@@ -50,9 +97,9 @@ async function recordScenario({ nvda, page }, { file, title }, run) {
     `- 画面の幅: ${viewport ? viewport.width : '不明'} px`,
     ...notes.map((text) => `- ${text}`),
     '',
-    '操作と，その直後の読み上げ:',
+    '操作と，その操作で増えた読み上げ:',
     '',
-    ...steps.map((step, index) => `${index + 1}. ${step.action} → 「${step.spoken}」`),
+    ...steps.map((step, index) => `${index + 1}. ${step.action} → 「${step.spoken || NO_SPEECH}」`),
     '',
     '話した語句のすべて:',
     '',
@@ -68,35 +115,49 @@ async function recordScenario({ nvda, page }, { file, title }, run) {
   expect(steps.some((step) => step.spoken !== ''), '読み上げを 1 つも記録できなかった').toBe(true);
 }
 
-// 画面を開き，NVDA の読み上げ位置をページの先頭へ置く．
-async function openTool({ nvda, page }) {
-  await page.goto('/', { waitUntil: 'load' });
-  await expect(page.locator('#kcl-branches tr').first()).toBeVisible();
-  await nvda.navigateToWebContent();
-}
-
 // いまフォーカスのある部品を NVDA に読ませる．
 function reportFocus(nvda) {
   return nvda.perform(nvda.keyboardCommands.reportCurrentFocus);
 }
 
-async function readTable({ nvda }, { say }) {
+// 次の項目へ進みながら読む．同じ読み上げが続いたら，文書の終わりとみなして止める．
+async function readForward(nvda, say, limit) {
+  let previous = null;
+  for (let count = 0; count < limit; count += 1) {
+    const spoken = await say('次の項目へ（↓）', () => nvda.next());
+    if (spoken !== '' && spoken === previous) {
+      break;
+    }
+    previous = spoken;
+  }
+}
+
+async function walkTable(nvda, say) {
   const commands = nvda.keyboardCommands;
   await say('次の表へ（T）', () => nvda.perform(commands.moveToNextTable));
+  // 表へ移った直後は題の上にいる．セルごとの移動は，セルの中からしか働かない．
+  await say('表の中へ（↓）', () => nvda.next());
   await say('次の行へ', () => nvda.perform(commands.moveToNextRow));
-  for (let column = 0; column < 5; column += 1) {
+  for (let column = 1; column < TABLE_COLUMNS; column += 1) {
     await say('次の列へ', () => nvda.perform(commands.moveToNextColumn));
   }
   await say('次の行へ', () => nvda.perform(commands.moveToNextRow));
   await say('前の列へ', () => nvda.perform(commands.moveToPreviousColumn));
 }
 
+// 第 2 法則のタブを開く．
+// タブへフォーカスが移ると，NVDA はキーを画面へ渡す状態になる．一文字の移動キーを使うため，元へ戻す．
+async function openKvl({ nvda, page }, say) {
+  await page.locator('#tab-kvl').click();
+  await expect(page.locator('#kvl-branches')).toBeVisible();
+  await say('第 2 法則のタブを押してから Esc キー', () => nvda.perform(nvda.keyboardCommands.exitFocusMode));
+}
+
 test('見出しを順にたどる', async ({ nvda, page }) => {
-  await openTool({ nvda, page });
   await recordScenario({ nvda, page }, { file: '01-headings', title: '見出しを順にたどる' }, async ({ say }) => {
     for (let count = 0; count < HEADING_LIMIT; count += 1) {
-      await say('次の見出しへ（H）', () => nvda.perform(nvda.keyboardCommands.moveToNextHeading));
-      if (/no next heading/i.test(await nvda.lastSpokenPhrase())) {
+      const spoken = await say('次の見出しへ（H）', () => nvda.perform(nvda.keyboardCommands.moveToNextHeading));
+      if (/no next heading/i.test(spoken)) {
         break;
       }
     }
@@ -104,16 +165,12 @@ test('見出しを順にたどる', async ({ nvda, page }) => {
 });
 
 test('先頭から順に読み進める', async ({ nvda, page }) => {
-  await openTool({ nvda, page });
-  await recordScenario({ nvda, page }, { file: '02-reading-order', title: '先頭から順に読み進める' }, async ({ say }) => {
-    for (let count = 0; count < READ_LIMIT; count += 1) {
-      await say('次の項目へ（↓）', () => nvda.next());
-    }
-  });
+  await recordScenario({ nvda, page }, { file: '02-reading-order', title: '先頭から順に読み進める' }, ({ say }) =>
+    readForward(nvda, say, READ_LIMIT),
+  );
 });
 
 test('タブで法則を切り替える', async ({ nvda, page }) => {
-  await openTool({ nvda, page });
   await recordScenario({ nvda, page }, { file: '03-tabs', title: 'タブで法則を切り替える' }, async ({ say }) => {
     await page.locator('#tab-kcl').focus();
     await say('第 1 法則のタブへフォーカス', () => reportFocus(nvda));
@@ -125,9 +182,8 @@ test('タブで法則を切り替える', async ({ nvda, page }) => {
 });
 
 test('設定の表をセルごとにたどる', async ({ nvda, page }) => {
-  await openTool({ nvda, page });
-  await recordScenario({ nvda, page }, { file: '04-table-wide', title: '設定の表をセルごとにたどる（広い画面）' }, (tools) =>
-    readTable({ nvda }, tools),
+  await recordScenario({ nvda, page }, { file: '04-table-wide', title: '設定の表をセルごとにたどる（広い画面）' }, ({ say }) =>
+    walkTable(nvda, say),
   );
 });
 
@@ -135,17 +191,14 @@ test.describe('幅の狭い画面', () => {
   test.use({ viewport: NARROW_VIEWPORT });
 
   test('組み直した設定の表をセルごとにたどる', async ({ nvda, page }) => {
-    await openTool({ nvda, page });
-    await recordScenario({ nvda, page }, { file: '05-table-narrow', title: '設定の表をセルごとにたどる（狭い画面）' }, (tools) =>
-      readTable({ nvda }, tools),
+    await recordScenario({ nvda, page }, { file: '05-table-narrow', title: '設定の表をセルごとにたどる（狭い画面）' }, ({ say }) =>
+      walkTable(nvda, say),
     );
   });
 });
 
 test('入力の誤りを知らせる', async ({ nvda, page }) => {
-  await openTool({ nvda, page });
-  await recordScenario({ nvda, page }, { file: '06-input-error', title: '入力の誤りを知らせる' }, async ({ say, note }) => {
-    const messages = page.locator('#kcl-messages');
+  await recordScenario({ nvda, page }, { file: '06-input-error', title: '入力の誤りを知らせる' }, async ({ say, note, noteSpeechOf }) => {
     const field = page.locator('#kcl-branches input[name^="value-"]').first();
     await field.focus();
     await say('値の欄へフォーカス', () => reportFocus(nvda));
@@ -154,41 +207,65 @@ test('入力の誤りを知らせる', async ({ nvda, page }) => {
     // キー操作が欄へ届いたかを，読み上げとは別に確かめられるようにする．
     note(`入力後の欄の値: 「${await field.inputValue()}」`);
     await say('Tab キーで欄を離れる', () => nvda.press('Tab'));
-    await page.waitForTimeout(NOTICE_WAIT_MS);
-    await say('待ってから，いまのフォーカスを読ませる', () => reportFocus(nvda));
-    const shown = oneLine(await messages.innerText());
-    note(`画面に出た誤りの文: 「${shown}」`);
+    await noteSpeechOf('誤りの文', oneLine(await page.locator('#kcl-messages').innerText()));
     await say('Shift+Tab キーで誤りのある欄へ戻る', () => nvda.press('Shift+Tab'));
-    const log = (await nvda.spokenPhraseLog()).map(oneLine).join(' ');
-    note(`誤りの文が読み上げに含まれたか: ${shown !== '' && log.includes(shown) ? '含まれた' : '含まれなかった'}`);
   });
 });
 
 test('途中式を読む', async ({ nvda, page }) => {
-  await openTool({ nvda, page });
   await recordScenario({ nvda, page }, { file: '07-steps', title: '途中式を読む' }, async ({ say }) => {
     await page.locator('#panel-kcl details > summary', { hasText: '途中式' }).focus();
     await say('「途中式」の見出しへフォーカス', () => reportFocus(nvda));
     await say('Enter キーで開く', () => nvda.press('Enter'));
-    for (let count = 0; count < STEPS_READ_LIMIT; count += 1) {
-      await say('次の項目へ（↓）', () => nvda.next());
-    }
+    await readForward(nvda, say, STEPS_READ_LIMIT);
   });
 });
 
 test('コピーの結果を知らせる', async ({ context, nvda, page }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await openTool({ nvda, page });
-  await recordScenario({ nvda, page }, { file: '08-copy-notice', title: 'コピーの結果を知らせる' }, async ({ say, note }) => {
+  await context.grantPermissions(['clipboard-write']);
+  await recordScenario({ nvda, page }, { file: '08-copy-notice', title: 'コピーの結果を知らせる' }, async ({ say, noteSpeechOf }) => {
     const card = page.locator('#panel-kcl article[aria-labelledby="kcl-problem-heading"]');
     await card.locator('[data-copy="problem"]').focus();
     await say('「問題文をコピー」へフォーカス', () => reportFocus(nvda));
     await say('Enter キーで押す', () => nvda.press('Enter'));
-    await page.waitForTimeout(NOTICE_WAIT_MS);
-    await say('待ってから，いまのフォーカスを読ませる', () => reportFocus(nvda));
-    const shown = oneLine(await card.locator('.tip').innerText());
-    note(`画面に出た通知: 「${shown}」`);
-    const log = (await nvda.spokenPhraseLog()).map(oneLine).join(' ');
-    note(`通知が読み上げに含まれたか: ${shown !== '' && log.includes(shown) ? '含まれた' : '含まれなかった'}`);
+    // できた旨の通知は 5 秒で消えるため，押した直後に読む．
+    await noteSpeechOf('通知', oneLine(await card.locator('.tip').innerText()));
   });
+});
+
+test('図と問題文を読み進める', async ({ nvda, page }) => {
+  await recordScenario({ nvda, page }, { file: '09-figure-problem', title: '図と問題文を読み進める' }, async ({ say }) => {
+    for (let count = 0; count < HEADINGS_BEFORE_FIGURE; count += 1) {
+      await say('次の見出しへ（H）', () => nvda.perform(nvda.keyboardCommands.moveToNextHeading));
+    }
+    await readForward(nvda, say, FIGURE_READ_LIMIT);
+  });
+});
+
+test.describe('第 2 法則', () => {
+  test('設定の表を読み進める', async ({ nvda, page }) => {
+    await recordScenario({ nvda, page }, { file: '10-kvl-table', title: '第 2 法則の設定の表を読み進める' }, async ({ say }) => {
+      await openKvl({ nvda, page }, say);
+      await say('次の表へ（T）', () => nvda.perform(nvda.keyboardCommands.moveToNextTable));
+      await readForward(nvda, say, KVL_TABLE_READ_LIMIT);
+    });
+  });
+
+  test('行列による解法を読む', async ({ nvda, page }) => {
+    await recordScenario({ nvda, page }, { file: '11-kvl-matrix', title: '第 2 法則の行列による解法を読む' }, async ({ say }) => {
+      await openKvl({ nvda, page }, say);
+      await page.locator('#panel-kvl details > summary', { hasText: '行列による解法' }).focus();
+      await say('「行列による解法」の見出しへフォーカス', () => reportFocus(nvda));
+      await say('Enter キーで開く', () => nvda.press('Enter'));
+      await readForward(nvda, say, STEPS_READ_LIMIT);
+    });
+  });
+});
+
+test('句読点の読み上げを比べる', async ({ nvda, page }) => {
+  await recordScenario(
+    { nvda, page },
+    { file: '12-punctuation', title: '句読点の読み上げを比べる', target: PUNCTUATION },
+    ({ say }) => readForward(nvda, say, PUNCTUATION_READ_LIMIT),
+  );
 });

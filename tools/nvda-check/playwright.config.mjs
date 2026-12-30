@@ -4,7 +4,8 @@ import { screenReaderConfig } from '@guidepup/playwright';
 
 const PORT = 5173;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-const TEST_TIMEOUT_MS = 5 * 60 * 1000;
+// 筋書き 1 つの上限．全件が上限まで掛かっても，workflow の制限時間に収まる長さにする．
+const TEST_TIMEOUT_MS = 2 * 60 * 1000;
 const SERVER_TIMEOUT_MS = 30 * 1000;
 
 export default defineConfig({
@@ -23,13 +24,14 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], headless: false },
+      use: { ...devices['Desktop Chrome'] },
     },
   ],
   // 画面は，手元の確認と同じ静的ファイルサーバーで配信する．
   webServer: {
     command: 'node ../dev-server.mjs',
     url: BASE_URL,
+    env: { PORT: String(PORT) },
     reuseExistingServer: false,
     timeout: SERVER_TIMEOUT_MS,
   },
