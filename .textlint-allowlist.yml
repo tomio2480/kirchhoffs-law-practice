@@ -1,0 +1,10 @@
+# 中央の textlint 設定（tomio2480/github-workflows）へ足す，本リポジトリの例外．
+# スキーマは textlint-filter-rule-allowlist に従う．
+
+allow:
+  # 図表キャプションは体言止めとし，句点を付けない（ja-no-mixed-period の例外）．
+  # 後読みでキャプション行に限定し，マッチは末尾 1 文字に絞る．
+  - '/(?<=^[表図] [0-9]+[.] .*)[^．。.]$/m'
+  # 資格試験の正式名称（max-kanji-continuous-len の例外）．
+  - 第三種電気主任技術者試験
+  - 第一級陸上特殊無線技士

@@ -1,0 +1,4 @@
+# 作業用の worktree，個人の設定，依存パッケージの置き場はリポジトリへ入れない．
+.claude/worktrees/
+.claude/settings.local.json
+node_modules/
