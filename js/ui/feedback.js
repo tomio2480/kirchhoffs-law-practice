@@ -1,5 +1,6 @@
 // コピーや保存の結果を，ボタンの隣の文で知らせる．
 // 文を出す要素は role="status" を持ち，画面の表示と読み上げを兼ねる．
+import { bindClicks } from './html.js';
 
 // できたことを知らせる文は，この時間のあとに消す．できなかったことを知らせる文は，
 // 見逃すと原因に気づけないため，次の操作まで残す．
@@ -37,11 +38,7 @@ export function report(button, ok, message) {
 // data-copy 属性を持つボタンへ，文字列のコピーを結び付ける．
 // sources は「data-copy の値 → コピーする文字列を返す関数」の対応．
 export function bindCopyButtons(root, sources) {
-  root.addEventListener('click', async (event) => {
-    const button = event.target.closest('button[data-copy]');
-    if (!button || !root.contains(button)) {
-      return;
-    }
+  bindClicks(root, 'button[data-copy]', async (button) => {
     const text = sources[button.dataset.copy]?.() ?? '';
     if (text === '') {
       report(button, false, 'コピーできる内容がありません');

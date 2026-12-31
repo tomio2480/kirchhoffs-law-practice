@@ -15,6 +15,7 @@ import { bindCopyButtons, report } from './feedback.js';
 import {
   STALE_TEXT,
   autoValueCellHtml,
+  bindClicks,
   cellHtml,
   markInvalid,
   optionsHtml,
@@ -161,11 +162,7 @@ export function initKclPanel({ getNotation }) {
 
   form.addEventListener('input', onChange);
   form.addEventListener('submit', (event) => event.preventDefault());
-  form.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-action]');
-    if (!button) {
-      return;
-    }
+  bindClicks(form, 'button[data-action]', (button) => {
     const { action } = button.dataset;
     if (action === 'undo') {
       state = undo.take();

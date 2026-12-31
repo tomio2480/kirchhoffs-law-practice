@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { computeKcl, defaultKclState } from '../js/kcl/model.js';
 import { computeKvl, defaultKvlState } from '../js/kvl/model.js';
 import { kclView, kvlView } from '../js/ui/views.js';
-import { AUTO_TEXT, autoValueCellHtml, cellHtml, noticesHtml } from '../js/ui/html.js';
+import { AUTO_TEXT, EMPTY_CELL_TEXT, autoValueCellHtml, cellHtml, noticesHtml } from '../js/ui/html.js';
 
 const FIGURE = { showAnswer: false, idPrefix: 'figure' };
 const MIDDLE = 1;
@@ -107,7 +107,15 @@ test('設定の表のセルは，狭い画面で出す見出しの語を入力�
   // 入力欄を置かないセルは，文字だけを出す．label は入力欄と結び付ける要素のため使わない．
   const text = cellHtml('value', '値', '<span class="auto-value">自動</span>', { control: false });
   assert.equal(text, `<td role="cell" class="cell-value"><span class="cell-field">${caption('値')}<span class="auto-value">自動</span></span></td>`);
-  assert.equal(cellHtml('present', '置く', ''), '<td role="cell" class="cell-present"></td>');
+});
+
+test('中身の無いセルは，設定が無いことを読み上げへ伝える', () => {
+  // 空のままにすると，読み上げは列の見出しだけで終わる．画面には出さない文字で，設定が無いことを伝える．
+  assert.equal(
+    cellHtml('present', '置く', ''),
+    `<td role="cell" class="cell-present"><span class="visually-hidden">${EMPTY_CELL_TEXT}</span></td>`,
+  );
+  assert.equal(EMPTY_CELL_TEXT, '設定なし');
 });
 
 test('自動で決まる値のセルは，入力欄の形にせず文字で示す', () => {

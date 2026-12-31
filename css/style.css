@@ -425,6 +425,20 @@ legend {
   min-inline-size: 5.5rem;
 }
 
+/* 画面には出さず，読み上げにだけ伝える文字．設定の無いセルに置く．
+   display: none や hidden で隠すと，読み上げにも伝わらない． */
+.visually-hidden {
+  block-size: 1px;
+  border: 0;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+}
+
 /* セルの中の見出しの語．広い画面では列の見出しがあるため隠し，狭い画面でだけ出す． */
 .cell-label {
   display: none;

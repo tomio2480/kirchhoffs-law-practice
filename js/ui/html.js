@@ -22,6 +22,11 @@ export function unitOptionsHtml(kind, selected) {
   );
 }
 
+// 設定の無いセルで，読み上げにだけ伝える語．抵抗の向きや，電流の「置く」の欄が当たる．
+// セルを空のままにすると，スクリーンリーダー（NVDA）は列の見出しだけを読んで次へ進む．
+// 欄が無いのか，読み上げが途切れたのかを聞き分けられないため，画面に出さない文字で伝える．
+export const EMPTY_CELL_TEXT = '設定なし';
+
 // 設定の表のセル．label は，狭い画面で見出しの語（.cell-label）を出して入力欄と結び付ける．
 // 広い画面では列の見出しがあるため，語を隠す．読み上げる名前は，入力欄の aria-label が決める．
 // 語は aria-hidden で読み上げから外す．狭い画面でも列の見出しは読まれるため，残すと同じ語が 2 回になる．
@@ -29,7 +34,7 @@ export function unitOptionsHtml(kind, selected) {
 // check は，選択ボタンやチェックボックスの右へ語を置くセル．control は，入力欄を置くセル．
 export function cellHtml(area, label, content, { check = false, control = true } = {}) {
   if (content === '') {
-    return `<td role="cell" class="cell-${area}"></td>`;
+    return `<td role="cell" class="cell-${area}"><span class="visually-hidden">${EMPTY_CELL_TEXT}</span></td>`;
   }
   const caption = `<span class="cell-label" aria-hidden="true">${escapeXml(label)}</span>`;
   if (check) {
@@ -121,6 +126,16 @@ export function markInvalid(input, invalid, messagesId) {
   }
   if (invalid && !input.hasAttribute('aria-describedby')) {
     describeLater(input, messagesId);
+  }
+}
+
+// クリックの処理を，root の中で selector に合う要素のそれぞれへ結び付ける．
+// handler には，押された要素とイベントを渡す．呼ぶ時点で画面にある要素だけが対象になる．
+// 入れ物で受けて押された要素を探す書き方は採らない．Chromium は，クリックの処理を持つ要素を
+// 「クリックできる」と支援技術へ伝える．NVDA は，表や欄の入れ物を「clickable」と読み上げる．
+export function bindClicks(root, selector, handler) {
+  for (const target of root.querySelectorAll(selector)) {
+    target.addEventListener('click', (event) => handler(target, event));
   }
 }
 

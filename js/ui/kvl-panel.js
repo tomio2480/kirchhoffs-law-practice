@@ -8,6 +8,7 @@ import {
   AUTO_TEXT,
   STALE_TEXT,
   autoValueCellHtml,
+  bindClicks,
   cellHtml,
   markInvalid,
   optionsHtml,
@@ -251,11 +252,7 @@ export function initKvlPanel({ getNotation }) {
     update();
   });
   form.addEventListener('submit', (event) => event.preventDefault());
-  form.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-action]');
-    if (!button) {
-      return;
-    }
+  bindClicks(form, 'button[data-action]', (button) => {
     if (button.dataset.action === 'undo') {
       state = undo.take();
       writeForm();
