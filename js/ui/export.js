@@ -1,5 +1,6 @@
 // 図の保存とコピー．SVG はそのまま，PNG は canvas へ描いてから書き出す．
 import { report } from './feedback.js';
+import { bindClicks } from './html.js';
 
 // PNG は印刷で粗く見えないよう，図の 3 倍の画素数で書き出す．
 const PNG_SCALE = 3;
@@ -87,9 +88,8 @@ const FIGURE_ACTIONS = {
 
 // data-export 属性を持つボタンへ，図の保存とコピーを結び付ける．
 export function bindFigureActions(card, getSvg, baseName) {
-  card.addEventListener('click', async (event) => {
-    const button = event.target.closest('button[data-export]');
-    const action = button && FIGURE_ACTIONS[button.dataset.export];
+  bindClicks(card, 'button[data-export]', async (button) => {
+    const action = FIGURE_ACTIONS[button.dataset.export];
     if (!action) {
       return;
     }

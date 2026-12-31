@@ -142,7 +142,10 @@ function mathOf(token, options) {
         ? `<mo form="prefix">${MINUS}</mo><mn>${escapeXml(token.v.slice(1))}</mn>`
         : `<mn>${escapeXml(token.v)}</mn>`;
     case 'op':
-      return `<mo>${escapeXml(token.v)}</mo>`;
+      // 引き算の「−」には，減算であることを intent で示す．
+      // 示さないと，読み上げ（MathCAT）は I₂ − I₃ をヨウ素の化学式とみなし，「−」を単結合と読む．
+      // intent は MathML 4 の草案の属性で，知らない実装は無視する．
+      return token.v === MINUS ? `<mo intent="minus">${MINUS}</mo>` : `<mo>${escapeXml(token.v)}</mo>`;
     case 'neg':
       return `<mo form="prefix">${MINUS}</mo>`;
     case 'txt':

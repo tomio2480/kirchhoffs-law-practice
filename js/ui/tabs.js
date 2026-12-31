@@ -1,6 +1,8 @@
 // タブの切り替え．WAI-ARIA の tablist パターンに従い，矢印キーで選択が移る．
 // 選択していないパネルは hidden="until-found" で隠し，ページ内検索から見つかるようにする．
 
+import { bindClicks } from './html.js';
+
 const KEY_OFFSETS = { ArrowRight: 1, ArrowLeft: -1 };
 
 export function initTabs(root) {
@@ -32,12 +34,7 @@ export function initTabs(root) {
     }
   }
 
-  tablist.addEventListener('click', (event) => {
-    const tab = event.target.closest('[role="tab"]');
-    if (tab) {
-      select(tab);
-    }
-  });
+  bindClicks(tablist, '[role="tab"]', (tab) => select(tab));
 
   // 矢印キーでフォーカスを移すと，そのタブが選ばれる（選択がフォーカスに従う）．
   tablist.addEventListener('keydown', (event) => {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { computeKcl, defaultKclState } from '../js/kcl/model.js';
 import { computeKvl, defaultKvlState } from '../js/kvl/model.js';
 import { kclView, kvlView } from '../js/ui/views.js';
-import { AUTO_TEXT, autoValueCellHtml, cellHtml, noticesHtml } from '../js/ui/html.js';
+import { AUTO_TEXT, EMPTY_CELL_TEXT, autoValueCellHtml, cellHtml, noticesHtml } from '../js/ui/html.js';
 
 const FIGURE = { showAnswer: false, idPrefix: 'figure' };
 const MIDDLE = 1;
@@ -98,25 +98,36 @@ test('誤りと注意は，色に頼らず先頭の語で区別する', () => {
 });
 
 test('設定の表のセルは，狭い画面で出す見出しの語を入力欄と結び付ける', () => {
+  // 見出しの語は，読み上げから外す．列の見出しが別に読まれるため，残すと同じ語が 2 回になる．
+  const caption = (label) => `<span class="cell-label" aria-hidden="true">${label}</span>`;
   const field = cellHtml('value', '値', '<input name="x">');
-  assert.equal(field, '<td role="cell" class="cell-value"><label class="cell-field"><span class="cell-label">値</span><input name="x"></label></td>');
+  assert.equal(field, `<td role="cell" class="cell-value"><label class="cell-field">${caption('値')}<input name="x"></label></td>`);
   const check = cellHtml('unknown', '求める', '<input type="radio" name="y">', { check: true });
-  assert.equal(check, '<td role="cell" class="cell-unknown"><label class="cell-check"><input type="radio" name="y"><span class="cell-label">求める</span></label></td>');
+  assert.equal(check, `<td role="cell" class="cell-unknown"><label class="cell-check"><input type="radio" name="y">${caption('求める')}</label></td>`);
   // 入力欄を置かないセルは，文字だけを出す．label は入力欄と結び付ける要素のため使わない．
   const text = cellHtml('value', '値', '<span class="auto-value">自動</span>', { control: false });
-  assert.equal(text, '<td role="cell" class="cell-value"><span class="cell-field"><span class="cell-label">値</span><span class="auto-value">自動</span></span></td>');
-  assert.equal(cellHtml('present', '置く', ''), '<td role="cell" class="cell-present"></td>');
+  assert.equal(text, `<td role="cell" class="cell-value"><span class="cell-field">${caption('値')}<span class="auto-value">自動</span></span></td>`);
+});
+
+test('中身の無いセルは，設定が無いことを読み上げへ伝える', () => {
+  // 空のままにすると，読み上げは列の見出しだけで終わる．画面には出さない文字で，設定が無いことを伝える．
+  assert.equal(
+    cellHtml('present', '置く', ''),
+    `<td role="cell" class="cell-present"><span class="visually-hidden">${EMPTY_CELL_TEXT}</span></td>`,
+  );
+  assert.equal(EMPTY_CELL_TEXT, '設定なし');
 });
 
 test('自動で決まる値のセルは，入力欄の形にせず文字で示す', () => {
+  const caption = '<span class="cell-label" aria-hidden="true">値</span>';
   assert.equal(
     autoValueCellHtml(),
-    '<td role="cell" class="cell-value"><span class="cell-field"><span class="cell-label">値</span><span class="auto-value">自動</span></span></td>',
+    `<td role="cell" class="cell-value"><span class="cell-field">${caption}<span class="auto-value">自動</span></span></td>`,
   );
   // 名前を渡すと，あとから値を書き込む要素として引ける．
   assert.equal(
     autoValueCellHtml('2'),
-    '<td role="cell" class="cell-value"><span class="cell-field"><span class="cell-label">値</span><span class="auto-value" data-auto-value="2">自動</span></span></td>',
+    `<td role="cell" class="cell-value"><span class="cell-field">${caption}<span class="auto-value" data-auto-value="2">自動</span></span></td>`,
   );
   assert.equal(AUTO_TEXT, '自動');
 });

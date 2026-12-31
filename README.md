@@ -81,6 +81,7 @@ node tools/dev-server.mjs
 | `js/manual/` | マニュアルに載せる図と途中式の例 |
 | `tests/` | `node --test` で動かすテスト |
 | `tools/` | 手元で確かめるための配信サーバー |
+| `tools/nvda-check/` | スクリーンリーダーの読み上げを，GitHub Actions で記録する検査 |
 | `docs/spec/` | 要求と要件 |
 | `docs/notes/` | 設計判断の記録 |
 
@@ -90,3 +91,5 @@ node tools/dev-server.mjs
 - [設計判断の記録](docs/notes/2026-12-30-rebuild-design.md)
 - [画面の使いやすさの調査と点検](docs/notes/2026-12-30-ui-audit.md)
 - [アクセシビリティ水準の記録](ACCESSIBILITY.md)
+- [NVDA による読み上げの確認](docs/notes/2026-12-31-nvda-speech-check.md)
+- [読み上げを記録する検査の手引き](tools/nvda-check/README.md)

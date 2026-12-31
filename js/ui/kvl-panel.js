@@ -8,6 +8,7 @@ import {
   AUTO_TEXT,
   STALE_TEXT,
   autoValueCellHtml,
+  bindClicks,
   cellHtml,
   markInvalid,
   optionsHtml,
@@ -195,6 +196,7 @@ export function initKvlPanel({ getNotation }) {
 
   // 誤りを画面へ反映する．誤りのある欄に印を付け，理由を表の下へ出す．
   // 図・問題文・解答は最後に計算できた内容のまま残し，古い内容であることを示す．
+  // 欄の印は，誤りの文を書き換える前に付ける．順を逆にすると，同じ文が 2 回読み上げられる．
   function showProblems(problems) {
     const hasProblem = problems.length > 0;
     state.branches.forEach((_, position) => {
@@ -250,11 +252,7 @@ export function initKvlPanel({ getNotation }) {
     update();
   });
   form.addEventListener('submit', (event) => event.preventDefault());
-  form.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-action]');
-    if (!button) {
-      return;
-    }
+  bindClicks(form, 'button[data-action]', (button) => {
     if (button.dataset.action === 'undo') {
       state = undo.take();
       writeForm();

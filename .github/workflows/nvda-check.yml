@@ -1,0 +1,76 @@
+name: NVDA Check
+
+# スクリーンリーダー NVDA が画面をどう読み上げるかを記録する．
+# NVDA は Windows でしか動かず，手元で動かすと作業中の音やキー操作に干渉する．
+# そのため，使い捨ての Windows ランナーの中だけで動かす．
+# 依存パッケージは tools/nvda-check に閉じ，リポジトリ本体へ持ち込まない．
+# 公開リポジトリの標準ランナーは無料である．保存量が課金の対象になりうる artifact と cache は使わない．
+# action の参照は @<SHA> # <version> 形式の SHA pin とし，Dependabot が更新 PR を起票する．
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "css/**"
+      - "js/**"
+      - "tools/dev-server.mjs"
+      - "tools/nvda-check/**"
+      - ".github/workflows/nvda-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nvda-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  speech:
+    name: NVDA Speech Log
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        # 日本語の記録を UTF-8 のままログへ出すため，PowerShell でなく bash を使う．
+        shell: bash
+        working-directory: tools/nvda-check
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+
+      # 依存の install スクリプトは実行しない．NVDA とブラウザは，下の手順で明示して入れる．
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # npx --no は，lock ファイルで固定した版だけを使い，別の版を取得しない．
+      # setup は公式の手順に合わせて実行する．0.30.0 の Windows では，設定を何も変えない．
+      - name: Prepare runner for screen reader automation
+        run: npx --no -- guidepup setup --ci
+
+      - name: Install NVDA for Guidepup
+        run: npx --no -- guidepup install nvda
+
+      - name: Install Chromium
+        run: npx --no -- playwright install chromium
+
+      - name: Record NVDA speech
+        run: npx --no -- playwright test
+
+      - name: Show speech logs
+        if: always()
+        run: |
+          shopt -s nullglob
+          for file in out/*.md; do
+            echo "::group::${file}"
+            cat "${file}"
+            echo "::endgroup::"
+            cat "${file}" >> "${GITHUB_STEP_SUMMARY}"
+          done
