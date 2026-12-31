@@ -68,41 +68,60 @@ export function showErrorNotices(messages, problems) {
   }
 }
 
-// 理由の文との結び付けを，欄を離れるまで待っている入力欄．
-const waitingForBlur = new WeakSet();
+// 誤りのある欄と理由の文を結び付けるまでに待つ時間．
+// 欄を離れた瞬間に結び付けると，NVDA は移った先を読む前に，誤りの文を読み直した．
+// フォーカスの移動が読み上げへ伝わったあとに結び付けるため，間を置く．
+export const DESCRIBE_DELAY_MS = 500;
 
-function describeIfInvalid(input, messagesId) {
-  if (input.getAttribute('aria-invalid') === 'true') {
-    input.setAttribute('aria-describedby', messagesId);
-  } else {
-    input.removeAttribute('aria-describedby');
+// 理由の文との結び付けを待っている入力欄．
+const waitingToDescribe = new WeakSet();
+
+function isFocused(input) {
+  return input.ownerDocument.activeElement === input;
+}
+
+// 欄にフォーカスが無くなってから間を置いて，理由の文と結び付ける．
+// 待つ間に誤りが直ったときは，結び付けない．欄へ戻ったときは，次に離れるまで待ち直す．
+function describeLater(input, messagesId) {
+  if (waitingToDescribe.has(input)) {
+    return;
   }
+  waitingToDescribe.add(input);
+  const retry = () => {
+    waitingToDescribe.delete(input);
+    if (input.getAttribute('aria-invalid') === 'true') {
+      describeLater(input, messagesId);
+    }
+  };
+  if (isFocused(input)) {
+    input.addEventListener('blur', retry, { once: true });
+    return;
+  }
+  setTimeout(() => {
+    if (isFocused(input)) {
+      retry();
+      return;
+    }
+    waitingToDescribe.delete(input);
+    if (input.getAttribute('aria-invalid') === 'true') {
+      input.setAttribute('aria-describedby', messagesId);
+    }
+  }, DESCRIBE_DELAY_MS);
 }
 
 // 入力欄へ誤りの有無を付ける．誤りがあるときは，理由の文を出す要素と結び付ける．
-// フォーカスのある欄は結び付けを外し，欄を離れてから結び付ける．
-// 結び付けたまま文が変わると，スクリーンリーダー（NVDA）は欄の説明が変わったことも読む．
+// フォーカスのある欄は結び付けを外す．結び付けは，欄を離れて間を置いてから行う．
+// スクリーンリーダー（NVDA）は，フォーカスのある欄の説明が変わると，その説明を読む．
 // 通知の欄（role="status"）の読み上げと重なり，同じ文が 2 回読まれる．
 // 呼ぶ側は，誤りの文を書き換える前にこの関数を呼ぶ．
 export function markInvalid(input, invalid, messagesId) {
   input.setAttribute('aria-invalid', String(invalid));
-  if (input.ownerDocument.activeElement !== input) {
-    describeIfInvalid(input, messagesId);
-    return;
+  if (!invalid || isFocused(input)) {
+    input.removeAttribute('aria-describedby');
   }
-  input.removeAttribute('aria-describedby');
-  if (waitingForBlur.has(input)) {
-    return;
+  if (invalid && !input.hasAttribute('aria-describedby')) {
+    describeLater(input, messagesId);
   }
-  waitingForBlur.add(input);
-  input.addEventListener(
-    'blur',
-    () => {
-      waitingForBlur.delete(input);
-      describeIfInvalid(input, messagesId);
-    },
-    { once: true },
-  );
 }
 
 // 内容が変わったときだけ書き換える．読み上げの繰り返しを避けるためである．

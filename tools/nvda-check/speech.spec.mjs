@@ -22,6 +22,8 @@ const FIGURE_READ_LIMIT = 14;
 const KVL_TABLE_READ_LIMIT = 30;
 const PUNCTUATION_READ_LIMIT = 4;
 const NARROW_VIEWPORT = { width: 375, height: 800 };
+// 画面の変化のあと，それによる読み上げが出そろうまで待つ時間．
+const SPEECH_SETTLE_MS = 1500;
 const NO_SPEECH = '（読み上げなし）';
 const PHRASE_SEPARATOR = ' ／ ';
 // 記号を含まない字の並び．NVDA は記号を別の語に読み替えるため，比べる対象から外す．
@@ -220,6 +222,11 @@ test('入力の誤りを知らせる', async ({ nvda, page }) => {
     note(`入力後の欄の値: 「${await field.inputValue()}」`);
     await say('Tab キーで欄を離れる', () => nvda.press('Tab'));
     await noteSpeechOf('誤りの文', oneLine(await page.locator('#kcl-messages').innerText()));
+    // 理由の文との結び付けは，欄を離れて少しあとに付く．そのときに読み直されないかを確かめる．
+    await say('理由の文が欄へ結び付くのを待つ', async () => {
+      await expect(field).toHaveAttribute('aria-describedby', 'kcl-messages');
+      await page.waitForTimeout(SPEECH_SETTLE_MS);
+    });
     await say('Shift+Tab キーで誤りのある欄へ戻る', () => nvda.press('Shift+Tab'));
     // 誤りのある欄で入力を続けたときに，書き換わった誤りの文を何回読むかを確かめる．
     await say('誤りのある欄で x と入力', () => nvda.type('x'));
