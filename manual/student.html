@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="キルヒホッフの法則 練習問題ツールを使って練習する生徒に向けた手引きです．">
+  <title>生徒向けの使い方 | キルヒホッフの法則 練習問題ツール</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/manual.css">
+  <script type="module" src="../js/manual.js"></script>
+</head>
+<body class="manual">
+  <header class="site-header">
+    <nav class="site-nav" aria-label="ほかのページ">
+      <a href="../index.html">練習問題ツールへ戻る</a>
+      <a href="teacher.html">先生向けの使い方</a>
+    </nav>
+    <h1>生徒向けの使い方</h1>
+    <p class="lead">キルヒホッフの法則の練習問題ツールを使い，自分で練習するための手引きです．問題の出し方，図の読み方，答えの確かめ方を順に説明します．</p>
+  </header>
+
+  <main>
+    <nav class="toc" aria-labelledby="toc-heading">
+      <h2 id="toc-heading">目次</h2>
+      <ol>
+        <li><a href="#overview">このツールでできること</a></li>
+        <li><a href="#screen">画面の見方</a></li>
+        <li><a href="#kcl">第 1 法則を練習する</a></li>
+        <li><a href="#kvl">第 2 法則を練習する</a></li>
+        <li><a href="#vary">問題を変えて練習する</a></li>
+        <li><a href="#answers">答えの読み方</a></li>
+        <li><a href="#trouble">困ったとき</a></li>
+      </ol>
+    </nav>
+
+    <section aria-labelledby="overview">
+      <h2 id="overview"><span aria-hidden="true">🧭</span> このツールでできること</h2>
+      <ul>
+        <li>キルヒホッフの第 1 法則（電流則）と第 2 法則（電圧則）の練習問題を，その場で作れます．</li>
+        <li>数値や向きを変えると，図・問題文・答えが同じ値で作り直されます．</li>
+        <li>答えと途中式は，自分で開くまで隠れています．先に自分で解いてから確かめられます．</li>
+      </ul>
+      <p>設定は保存されません．ページを読み込み直すと，最初の問題に戻ります．</p>
+    </section>
+
+    <section aria-labelledby="screen">
+      <h2 id="screen"><span aria-hidden="true">🖥</span> 画面の見方</h2>
+      <p>画面は，上から順に次の 3 つの部分に分かれています．</p>
+      <ol>
+        <li>「表記の設定」．単位の書き方などを変える欄です．ふだんは閉じたままで構いません．</li>
+        <li>法則を切り替えるタブ．「第 1 法則（電流則）」と「第 2 法則（電圧則）」があります．</li>
+        <li>タブの中身．設定の欄と，「図」「問題文」「解答と途中式」の欄が並びます．</li>
+      </ol>
+      <p>タブは，キーボードの左右の矢印キーでも切り替えられます．</p>
+    </section>
+
+    <section aria-labelledby="kcl">
+      <h2 id="kcl"><span aria-hidden="true">➡️</span> 第 1 法則を練習する</h2>
+
+      <h3>練習の進め方</h3>
+      <ol>
+        <li>「第 1 法則（電流則）」のタブを選びます．</li>
+        <li>「数値をおまかせ」を押します．電流の値が入れ替わり，新しい問題になります．</li>
+        <li>「図」と「問題文」を読み，ノートに式を立てて解きます．</li>
+        <li>「解答」を開き，自分の答えと比べます．</li>
+        <li>答えが合わないときは「途中式」を開き，どこで違ったかを確かめます．</li>
+      </ol>
+
+      <h3>図の読み方</h3>
+      <figure>
+        <div class="figure" id="example-kcl-figure" data-example="kcl-figure">
+          <p>JavaScript が有効なときに，ここへ図を表示します．</p>
+        </div>
+        <figcaption>図 1. 第 1 法則の問題の図（最初に表示される問題）</figcaption>
+      </figure>
+      <ul>
+        <li>黒い点が接続点です．図 1 では P という名前が付いています．</li>
+        <li>矢印は電流の向きを表します．接続点へ向かう矢印が流入，離れる矢印が流出です．</li>
+        <li>値が書かれていない電流が，求める電流です．</li>
+      </ul>
+
+      <h3>式の立て方</h3>
+      <p>第 1 法則は「接続点に流入する電流の和は，流出する電流の和に等しい」という関係を表します．</p>
+      <p>図 1 の問題で「途中式」を開くと，次の内容が表示されます．式①が，この関係を図 1 に当てはめた式です．</p>
+      <div class="steps" id="example-kcl-steps" data-example="kcl-steps">
+        <p>JavaScript が有効なときに，ここへ途中式を表示します．</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="kvl">
+      <h2 id="kvl"><span aria-hidden="true">🔄</span> 第 2 法則を練習する</h2>
+
+      <h3>練習の進め方</h3>
+      <ol>
+        <li>「第 2 法則（電圧則）」のタブを選びます．</li>
+        <li>「数値をおまかせ」を押します．起電力と抵抗の値が入れ替わり，新しい問題になります．</li>
+        <li>「図」と「問題文」を読み，ノートに 3 本の式を立てて解きます．</li>
+        <li>「解答」を開き，自分の答えと比べます．</li>
+        <li>答えが合わないときは「連立方程式による解法」を開き，自分の式と比べます．</li>
+      </ol>
+      <p>求める電流の値は，設定の欄に表示されません．値の欄には「自動」と出ます．</p>
+
+      <h3>図の読み方</h3>
+      <figure>
+        <div class="figure" id="example-kvl-figure" data-example="kvl-figure">
+          <p>JavaScript が有効なときに，ここへ図を表示します．</p>
+        </div>
+        <figcaption>図 2. 第 2 法則の問題の図（最初に表示される問題）</figcaption>
+      </figure>
+      <ul>
+        <li>長方形は抵抗です．量記号は <var>R</var> です．</li>
+        <li>長さの違う 2 本の線は電源です．長い線が正極（＋），短い線が負極（−）を表します．量記号は <var>E</var> です．</li>
+        <li>矢印は，電流の向きの仮定を表します．この向きに流れる電流を正とします．量記号は <var>I</var> です．</li>
+        <li>a と b は接続点です．3 本の枝路が，この 2 点でつながっています．</li>
+      </ul>
+
+      <h3>式の立て方</h3>
+      <p>求める電流が 3 つあるため，式も 3 本立てます．</p>
+      <ol>
+        <li>接続点 a に第 1 法則を当てはめます．</li>
+        <li>左と中央の枝路でできる閉回路 Ⅰ に，第 2 法則を当てはめます．</li>
+        <li>中央と右の枝路でできる閉回路 Ⅱ に，第 2 法則を当てはめます．</li>
+      </ol>
+      <p>第 2 法則は「閉回路の電圧降下の和は，起電力の和に等しい」という関係を表します．</p>
+      <p>閉回路をたどる向きは，表の下で閉回路ごとに選べます．「閉回路をたどる向きを図に描く」を選ぶと，図 3 のように向きが図へ出ます．</p>
+      <figure>
+        <div class="figure" id="example-kvl-loops-figure" data-example="kvl-loops-figure">
+          <p>JavaScript が有効なときに，ここへ図を表示します．</p>
+        </div>
+        <figcaption>図 3. 閉回路をたどる向きを描いた図</figcaption>
+      </figure>
+      <p>式の符号は，閉回路をたどる向きを基準に決めます．</p>
+      <ul>
+        <li>たどる向きと電流の矢印が同じ抵抗では，電圧降下を正とします．逆のときは負とします．</li>
+        <li>電源を負極から正極へ通るときは，起電力を正とします．逆のときは負とします．</li>
+      </ul>
+      <p>図 2 の問題の途中式は，次の欄を開くと読めます．ツールの「連立方程式による解法」と同じ内容です．</p>
+      <details>
+        <summary>図 2 の問題の途中式</summary>
+        <div class="steps" id="example-kvl-steps" data-example="kvl-steps">
+          <p>JavaScript が有効なときに，ここへ途中式を表示します．</p>
+        </div>
+      </details>
+      <p>「行列による解法（クラメルの公式）」は，同じ問題を行列で解いたものです．大学 1 年生に向けた解法のため，連立方程式で解ければ読まなくても構いません．</p>
+    </section>
+
+    <section aria-labelledby="vary">
+      <h2 id="vary"><span aria-hidden="true">🔁</span> 問題を変えて練習する</h2>
+      <ul>
+        <li>「数値をおまかせ」を押すたびに，数値が入れ替わります．</li>
+        <li>おまかせの直後は，「元に戻す」が出ます．押すと，入れ替える前の設定へ戻ります．</li>
+        <li>値・向き・単位は，自分で書き換えられます．書き換えると，図・問題文・答えがすぐに作り直されます．</li>
+        <li>第 1 法則では，「求める」で別の電流を選べます．導線の本数も 3〜6 本の範囲で変えられます．</li>
+        <li>第 1 法則の「角度をおまかせ」を押すと，導線の向きが入れ替わります．</li>
+        <li>第 1 法則の「求める電流の問い方」で「大きさと向きを問う」を選ぶと，電流の向きも自分で考える問題になります．</li>
+        <li>第 2 法則では，電源の極性と電流の矢印の向きを変えられます．「置く」を外すと，その部品が図から消えます．</li>
+        <li>第 2 法則で起電力や抵抗を「求める」にすると，電流から逆算する問題になります．</li>
+      </ul>
+      <p>起電力や抵抗を「求める」にしたときは，設定の欄に入力した値がそのまま答えです．</p>
+    </section>
+
+    <section aria-labelledby="answers">
+      <h2 id="answers"><span aria-hidden="true">📖</span> 答えの読み方</h2>
+
+      <h3>負の値</h3>
+      <p>電流の答えが負の値になることがあります．これは計算の誤りではありません．実際の電流が，図の矢印と逆向きに流れることを表します．</p>
+
+      <h3>分数と「≈」</h3>
+      <p>割り切れない答えは，分数と近似値の両方で示されます．近似値は有効数字 3 桁で，「≈」を付けて表します．「=」で結ばれた値は，丸めていない正確な値です．</p>
+
+      <h3>単位の接頭語</h3>
+      <p>単位に接頭語が付いているときは，途中式の最初で単位をそろえます．倍率は表 1 のとおりです．</p>
+      <div class="table-scroll">
+        <table>
+          <caption>表 1. 単位の接頭語と倍率</caption>
+          <thead>
+            <tr>
+              <th scope="col">接頭語</th>
+              <th scope="col">読み方</th>
+              <th scope="col">倍率</th>
+              <th scope="col">例</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">M</th>
+              <td>メガ</td>
+              <td>1000000 倍</td>
+              <td>1 MΩ = 1000000 Ω</td>
+            </tr>
+            <tr>
+              <th scope="row">k</th>
+              <td>キロ</td>
+              <td>1000 倍</td>
+              <td>1 kΩ = 1000 Ω</td>
+            </tr>
+            <tr>
+              <th scope="row">m</th>
+              <td>ミリ</td>
+              <td>1000 分の 1</td>
+              <td>1 mA = 0.001 A</td>
+            </tr>
+            <tr>
+              <th scope="row">μ</th>
+              <td>マイクロ</td>
+              <td>1000000 分の 1</td>
+              <td>1 μA = 0.000001 A</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="trouble">
+      <h2 id="trouble"><span aria-hidden="true">❓</span> 困ったとき</h2>
+      <p>うまく動かないときは，表 2 を順に確かめてください．</p>
+      <div class="table-scroll">
+        <table class="sentence-heads">
+          <caption>表 2. 起きたことと確かめること</caption>
+          <thead>
+            <tr>
+              <th scope="col">起きたこと</th>
+              <th scope="col">確かめること</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">表の下に「誤り」が表示され，図が変わらない</th>
+              <td>「誤り」の文を読みます．枠の太い欄があるときは，その欄を直します．値は 0 より大きい数で，小数点以下 6 桁まで入力できます．「1/2」のような分数は入力できません．角度は整数で入力します．</td>
+            </tr>
+            <tr>
+              <th scope="row">図や問題文の枠が破線になった</th>
+              <td>入力に誤りがある間は，直前に計算できた内容を表示しています．入力を直すと，枠は実線に戻ります．</td>
+            </tr>
+            <tr>
+              <th scope="row">「注意」に，負の値と表示された</th>
+              <td>誤りではありません．「答えの読み方」の「負の値」を読んでください．</td>
+            </tr>
+            <tr>
+              <th scope="row">「注意」に，角度が近いと表示された</th>
+              <td>図で導線やラベルが重なっています．角度を 20 度以上離すか，「角度をおまかせ」を押します．</td>
+            </tr>
+            <tr>
+              <th scope="row">値の欄に「自動」と出て，入力できない</th>
+              <td>求める量の欄です．値は，残りの値から自動で決まります．第 2 法則の電流は，求めないときも入力できません．</td>
+            </tr>
+            <tr>
+              <th scope="row">おまかせを押す前の設定に戻したい</th>
+              <td>おまかせの直後に出る「元に戻す」を押します．値や向きなど，問題の設定を書き換えると，「元に戻す」は消えます．</td>
+            </tr>
+            <tr>
+              <th scope="row">1 つに定まらないと表示された</th>
+              <td>いまの設定では答えが決まりません．「求める」に選ぶ量を減らすか，別の量を選び直します．抵抗の「置く」を外しすぎたときも表示されます．</td>
+            </tr>
+            <tr>
+              <th scope="row">「コピーできませんでした」と表示された</th>
+              <td>ブラウザがコピーを許可していません．図は「PNG で保存」か「SVG で保存」で取り出せます．</td>
+            </tr>
+            <tr>
+              <th scope="row">図も問題文も表示されない</th>
+              <td>このツールは JavaScript を使います．ブラウザの設定で JavaScript を有効にしてください．</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <nav class="site-nav" aria-label="ページの終わりのリンク">
+      <a href="../index.html">練習問題ツールへ戻る</a>
+      <a href="teacher.html">先生向けの使い方</a>
+    </nav>
+  </footer>
+</body>
+</html>

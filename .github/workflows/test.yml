@@ -1,0 +1,37 @@
+name: Test
+
+# 計算・問題文・図の生成を node --test で検査する．
+# 実行時の依存パッケージを持たないため，install の手順は無い．
+# action の参照は @<SHA> # <version> 形式の SHA pin とし，Dependabot が更新 PR を起票する．
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Unit Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+
+      - name: Run tests
+        run: node --test

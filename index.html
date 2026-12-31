@@ -1,183 +1,322 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>キルヒホッフの法則 練習問題</title>
-    <meta name="description" content="電源電圧と抵抗値を入力すると、キルヒホッフの法則の練習問題の回路図と解答を表示します。">
-    <meta property="og:type" content="website">
-    <meta property="og:locale" content="ja_JP">
-    <meta property="og:title" content="キルヒホッフの法則 練習問題">
-    <meta property="og:description" content="電源電圧と抵抗値を入力すると、キルヒホッフの法則の練習問題の回路図と解答を表示します。">
-    <meta property="og:url" content="https://tomio2480.github.io/kirchhoffs-law-practice/">
-    <meta property="og:image" content="https://tomio2480.github.io/kirchhoffs-law-practice/og-image.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="「キルヒホッフの法則 練習問題」の題名と、抵抗と電源を直列につないだ枝を 3 本並べた回路図。2 つの閉回路をたどる向きが矢印で示されている">
-    <meta name="twitter:card" content="summary_large_image">
-    <style>
-        body { font-family: sans-serif; margin: 2em; }
-        .container { max-width: 800px; margin: auto; }
-        .input-group { margin-bottom: 2em; }
-        .input-row { display: flex; justify-content: space-around; }
-        .input-row div { margin: 0 1em; }
-        #circuit-diagram { border: 1px solid #ccc; padding: 1em; text-align: center; }
-        #circuit-diagram svg { max-width: 100%; height: auto; }
-        #solution { margin-top: 2em; }
-        pre { background-color: #f4f4f4; padding: 1em; border-radius: 5px; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="キルヒホッフの第 1 法則と第 2 法則の練習問題を，図・問題文・途中式つきで作るツールです．">
+  <title>キルヒホッフの法則 練習問題ツール</title>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:title" content="キルヒホッフの法則 練習問題ツール">
+  <meta property="og:description" content="キルヒホッフの第 1 法則と第 2 法則の練習問題を，図・問題文・途中式つきで作るツールです．">
+  <meta property="og:url" content="https://tomio2480.github.io/kirchhoffs-law-practice/">
+  <meta property="og:image" content="https://tomio2480.github.io/kirchhoffs-law-practice/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="「キルヒホッフの法則 練習問題」の題名と、抵抗と電源を直列につないだ枝を 3 本並べた回路図。2 つの閉回路をたどる向きが矢印で示されている">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-    <div class="container">
-        <h1>キルヒホッフの法則 練習問題</h1>
-        <p>電源電圧 (E) と抵抗値 (R) を入力して、各抵抗を流れる電流を求めましょう。</p>
-        
-        <div class="input-group">
-            <div class="input-row">
-                <div>
-                    <label for="e1">E₁ (V):</label>
-                    <input type="number" id="e1" value="10">
+  <header class="site-header">
+    <h1><span class="phrase">キルヒホッフの法則</span> <span class="phrase">練習問題ツール</span></h1>
+    <p>数値と向きを決めると，図・問題文・解答を矛盾のない 1 組として作ります．図は SVG と PNG で取り出せます．</p>
+    <nav class="site-nav" aria-label="使い方">
+      <a href="manual/student.html">生徒向けの使い方</a>
+      <a href="manual/teacher.html">先生向けの使い方</a>
+    </nav>
+  </header>
+
+  <main>
+    <noscript>
+      <p class="notice notice-error">このツールは JavaScript を使います．ブラウザの設定で JavaScript を有効にしてください．</p>
+    </noscript>
+
+    <section class="notation" aria-labelledby="notation-heading">
+      <details>
+      <summary><h2 id="notation-heading">表記の設定</h2><span class="summary-note">単位の書き方，図のラベル，問題文の文体を変えられます</span></summary>
+      <form id="notation-form" class="notation-grid" novalidate>
+        <fieldset class="choice">
+          <legend>単位の書き方</legend>
+          <div class="choice-options">
+            <label class="check"><input type="radio" name="unitNotation" value="plain" checked>3 A</label>
+            <label class="check"><input type="radio" name="unitNotation" value="bracket">3 [A]</label>
+          </div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>図のラベル</legend>
+          <div class="choice-options">
+            <label class="check"><input type="radio" name="labelMode" value="full" checked>量記号と値</label>
+            <label class="check"><input type="radio" name="labelMode" value="symbol">量記号のみ</label>
+            <label class="check"><input type="radio" name="labelMode" value="value">値のみ</label>
+          </div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>図での未知量の書き方</legend>
+          <div class="choice-options">
+            <label class="check"><input type="radio" name="unknownStyle" value="symbol" checked>量記号のみ（I₁）</label>
+            <label class="check"><input type="radio" name="unknownStyle" value="symbolUnit">単位つき（I₁ [A]）</label>
+            <label class="check"><input type="radio" name="unknownStyle" value="question">疑問符（I₁ = ?）</label>
+            <label class="check"><input type="radio" name="unknownStyle" value="blank">空欄（I₁ = (　　) A）</label>
+          </div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>電流の矢印の色</legend>
+          <div class="choice-options">
+            <label class="check"><input type="radio" name="arrowColor" value="accent" checked>補助色（回路より薄い色）</label>
+            <label class="check"><input type="radio" name="arrowColor" value="black">黒</label>
+          </div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>問題文の文末</legend>
+          <div class="choice-options">
+            <label class="check"><input type="radio" name="ending" value="nasai" checked>求めなさい</label>
+            <label class="check"><input type="radio" name="ending" value="yo">求めよ</label>
+          </div>
+        </fieldset>
+        <fieldset class="choice">
+          <legend>問題文の句読点</legend>
+          <div class="choice-options">
+            <label class="check"><input type="radio" name="punctuation" value="comma-period" checked>「，．」（コンマとピリオド）</label>
+            <label class="check"><input type="radio" name="punctuation" value="comma-maru">「，。」（コンマと句点）</label>
+            <label class="check"><input type="radio" name="punctuation" value="ten-maru">「、。」（読点と句点）</label>
+          </div>
+        </fieldset>
+      </form>
+      </details>
+    </section>
+
+    <div class="tabs">
+      <div class="tablist" role="tablist" aria-label="法則の切り替え">
+        <button type="button" role="tab" id="tab-kcl" data-panel="panel-kcl" aria-selected="true" tabindex="0"><span class="phrase">第 1 法則</span><span class="phrase">（電流則）</span></button>
+        <button type="button" role="tab" id="tab-kvl" data-panel="panel-kvl" aria-selected="false" tabindex="-1"><span class="phrase">第 2 法則</span><span class="phrase">（電圧則）</span></button>
+      </div>
+
+      <div role="tabpanel" id="panel-kcl" aria-labelledby="tab-kcl">
+        <div class="panel-body">
+          <section class="settings" aria-labelledby="kcl-settings-heading">
+            <h2 id="kcl-settings-heading">接続点の設定</h2>
+            <p class="hint">接続点に流入する電流の和は，流出する電流の和に等しくなります．求める電流の値は，残りの値から自動で決まります．</p>
+            <form id="kcl-form" novalidate>
+              <div class="field-row">
+                <fieldset class="choice">
+                  <legend>導線の本数</legend>
+                  <div class="choice-options">
+                    <label class="check"><input type="radio" name="count" value="3">3 本</label>
+                    <label class="check"><input type="radio" name="count" value="4" checked>4 本</label>
+                    <label class="check"><input type="radio" name="count" value="5">5 本</label>
+                    <label class="check"><input type="radio" name="count" value="6">6 本</label>
+                  </div>
+                </fieldset>
+                <label class="field-short">接続点の名前
+                  <input type="text" name="nodeName" value="P" maxlength="4" size="5" autocomplete="off">
+                </label>
+              </div>
+              <ul class="hint">
+                <li>値は 0 より大きい数で入力します．小数は 6 桁までです．</li>
+                <li>角度は整数で入力します．右向きを 0 度とし，反時計回りに測ります．</li>
+              </ul>
+              <div class="table-scroll">
+                <table class="branch-table kcl-table" role="table">
+                  <caption>導線ごとの電流</caption>
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">量記号</th>
+                      <th scope="col" role="columnheader">向き</th>
+                      <th scope="col" role="columnheader">値</th>
+                      <th scope="col" role="columnheader">単位</th>
+                      <th scope="col" role="columnheader">求める</th>
+                      <th scope="col" role="columnheader">角度</th>
+                    </tr>
+                  </thead>
+                  <tbody id="kcl-branches" role="rowgroup"></tbody>
+                </table>
+              </div>
+              <div class="messages" id="kcl-messages" role="status"></div>
+              <fieldset class="choice">
+                <legend>求める電流の問い方</legend>
+                <div class="choice-options">
+                  <label class="check"><input type="radio" name="unknownArrow" value="shown" checked>大きさを問う（矢印を図に描く）</label>
+                  <label class="check"><input type="radio" name="unknownArrow" value="hidden">大きさと向きを問う（矢印を図に描かない）</label>
                 </div>
-                <div>
-                    <label for="e2">E₂ (V):</label>
-                    <input type="number" id="e2" value="15">
+              </fieldset>
+              <div class="actions">
+                <button type="button" data-action="random-values">数値をおまかせ</button>
+                <button type="button" data-action="random-angles">角度をおまかせ</button>
+                <button type="button" data-action="undo" hidden>元に戻す</button>
+                <span class="tip" role="status"></span>
+              </div>
+            </form>
+          </section>
+
+          <section class="outputs" aria-label="第 1 法則の出力">
+            <p class="notice notice-error stale-note" role="status"></p>
+            <article class="card" aria-labelledby="kcl-figure-heading">
+              <h2 id="kcl-figure-heading">図</h2>
+              <div class="figure" id="kcl-figure"></div>
+              <label class="check">
+                <input type="checkbox" id="kcl-show-answer">
+                図に答えを書き込む
+              </label>
+              <div class="actions">
+                <button type="button" data-export="copy-png">図をコピー（PNG）</button>
+                <button type="button" data-export="save-png">PNG で保存</button>
+                <button type="button" data-export="save-svg">SVG で保存</button>
+                <span class="tip" role="status"></span>
+              </div>
+            </article>
+
+            <article class="card" aria-labelledby="kcl-problem-heading">
+              <h2 id="kcl-problem-heading">問題文</h2>
+              <p class="problem-text" id="kcl-problem"></p>
+              <div class="actions">
+                <button type="button" data-copy="problem">問題文をコピー</button>
+                <span class="tip" role="status"></span>
+              </div>
+            </article>
+
+            <article class="card" aria-labelledby="kcl-answer-heading">
+              <h2 id="kcl-answer-heading">解答と途中式</h2>
+              <details>
+                <summary>解答</summary>
+                <div class="steps" id="kcl-answer"></div>
+              </details>
+              <details>
+                <summary>途中式</summary>
+                <div class="steps" id="kcl-steps"></div>
+                <div class="actions">
+                  <button type="button" data-copy="steps">途中式をコピー</button>
+                  <span class="tip" role="status"></span>
                 </div>
-                <div>
-                    <label for="e3">E₃ (V):</label>
-                    <input type="number" id="e3" value="20">
-                </div>
-            </div>
-            <div class="input-row">
-                <div>
-                    <label for="r1">R₁ (Ω):</label>
-                    <input type="number" id="r1" value="2">
-                </div>
-                <div>
-                    <label for="r2">R₂ (Ω):</label>
-                    <input type="number" id="r2" value="3">
-                </div>
-                <div>
-                    <label for="r3">R₃ (Ω):</label>
-                    <input type="number" id="r3" value="4">
-                </div>
-            </div>
-            <button onclick="calculateAndDraw()">計算と作図</button>
+              </details>
+            </article>
+          </section>
         </div>
+      </div>
 
-        <div id="circuit-diagram">
-            </div>
+      <div role="tabpanel" id="panel-kvl" aria-labelledby="tab-kvl" hidden="until-found">
+        <div class="panel-body">
+          <section class="settings" aria-labelledby="kvl-settings-heading">
+            <h2 id="kvl-settings-heading">回路の設定</h2>
+            <p class="hint">電源と抵抗を直列にした枝路を，3 本並列に接続した回路です．電流は起電力と抵抗の値から自動で決まります．</p>
+            <form id="kvl-form" novalidate>
+              <ul class="hint">
+                <li>「置く」を外した部品は，図から取り除きます．</li>
+                <li>「求める」を選んだ量は，図と問題文で値を伏せます．</li>
+                <li>値は 0 より大きい数で入力します．小数は 6 桁までです．</li>
+              </ul>
+              <div class="table-scroll">
+                <table class="branch-table kvl-table" id="kvl-branches" role="table">
+                  <caption>枝路ごとの電源・抵抗・電流</caption>
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">量記号</th>
+                      <th scope="col" role="columnheader">置く</th>
+                      <th scope="col" role="columnheader">向き</th>
+                      <th scope="col" role="columnheader">値</th>
+                      <th scope="col" role="columnheader">単位</th>
+                      <th scope="col" role="columnheader">求める</th>
+                    </tr>
+                  </thead>
+                </table>
+              </div>
+              <div class="messages" id="kvl-messages" role="status"></div>
+              <div class="field-row">
+                <fieldset class="choice">
+                  <legend>閉回路 Ⅰ（左と中央）をたどる向き</legend>
+                  <div class="choice-options">
+                    <label class="check"><input type="radio" name="loop0" value="cw" checked>時計回り</label>
+                    <label class="check"><input type="radio" name="loop0" value="ccw">反時計回り</label>
+                  </div>
+                </fieldset>
+                <fieldset class="choice">
+                  <legend>閉回路 Ⅱ（中央と右）をたどる向き</legend>
+                  <div class="choice-options">
+                    <label class="check"><input type="radio" name="loop1" value="cw">時計回り</label>
+                    <label class="check"><input type="radio" name="loop1" value="ccw" checked>反時計回り</label>
+                  </div>
+                </fieldset>
+              </div>
+              <label class="check">
+                <input type="checkbox" name="showLoops">
+                閉回路をたどる向きを図に描く
+              </label>
+              <label class="check">
+                <input type="checkbox" name="showNodes" checked>
+                接続点の記号 a，b を図に描く
+              </label>
+              <div class="actions">
+                <button type="button" data-action="random-values">数値をおまかせ</button>
+                <button type="button" data-action="undo" hidden>元に戻す</button>
+                <span class="tip" role="status"></span>
+              </div>
+            </form>
+          </section>
 
-        <div id="solution">
-            </div>
+          <section class="outputs" aria-label="第 2 法則の出力">
+            <p class="notice notice-error stale-note" role="status"></p>
+            <article class="card" aria-labelledby="kvl-figure-heading">
+              <h2 id="kvl-figure-heading">図</h2>
+              <div class="figure" id="kvl-figure"></div>
+              <label class="check">
+                <input type="checkbox" id="kvl-show-answer">
+                図に答えを書き込む
+              </label>
+              <div class="actions">
+                <button type="button" data-export="copy-png">図をコピー（PNG）</button>
+                <button type="button" data-export="save-png">PNG で保存</button>
+                <button type="button" data-export="save-svg">SVG で保存</button>
+                <span class="tip" role="status"></span>
+              </div>
+            </article>
+
+            <article class="card" aria-labelledby="kvl-problem-heading">
+              <h2 id="kvl-problem-heading">問題文</h2>
+              <p class="problem-text" id="kvl-problem"></p>
+              <div class="actions">
+                <button type="button" data-copy="problem">問題文をコピー</button>
+                <span class="tip" role="status"></span>
+              </div>
+            </article>
+
+            <article class="card" aria-labelledby="kvl-answer-heading">
+              <h2 id="kvl-answer-heading">解答と途中式</h2>
+              <details>
+                <summary>解答</summary>
+                <div class="steps" id="kvl-answer"></div>
+              </details>
+              <details>
+                <summary>すべての量の値</summary>
+                <div class="steps" id="kvl-values"></div>
+              </details>
+              <details>
+                <summary>連立方程式による解法</summary>
+                <div class="steps" id="kvl-steps"></div>
+                <div class="actions">
+                  <button type="button" data-copy="steps">連立方程式の解法をコピー</button>
+                  <span class="tip" role="status"></span>
+                </div>
+              </details>
+              <details>
+                <summary>行列による解法（クラメルの公式）</summary>
+                <div class="steps" id="kvl-matrix"></div>
+                <div class="actions">
+                  <button type="button" data-copy="matrix">行列の解法をコピー</button>
+                  <span class="tip" role="status"></span>
+                </div>
+              </details>
+            </article>
+          </section>
+        </div>
+      </div>
     </div>
+  </main>
 
-    <script>
-        function calculateAndDraw() {
-            const e1 = parseFloat(document.getElementById('e1').value);
-            const e2 = parseFloat(document.getElementById('e2').value);
-            const e3 = parseFloat(document.getElementById('e3').value);
-            const r1 = parseFloat(document.getElementById('r1').value);
-            const r2 = parseFloat(document.getElementById('r2').value);
-            const r3 = parseFloat(document.getElementById('r3').value);
-
-            // 回路図のSVGを生成
-            const diagramDiv = document.getElementById('circuit-diagram');
-            diagramDiv.innerHTML = `
-                <svg width="600" height="350" viewBox="0 0 600 350">
-                    <style>
-                        .loop-path { fill: none; stroke: blue; stroke-width: 2; stroke-dasharray: 5,5; }
-                        .loop-arrow { fill: none; stroke: blue; stroke-width: 2; marker-end: url(#blue-arrowhead); }
-                        .loop-text { fill: blue; font-size: 16px; font-weight: bold; }
-                    </style>
-                    <defs>
-                        <marker id="red-arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
-                            <polygon points="0 0, 10 3.5, 0 7" fill="red" />
-                        </marker>
-                        <marker id="blue-arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
-                            <polygon points="0 0, 10 3.5, 0 7" fill="blue" />
-                        </marker>
-                    </defs>
-
-                    <line x1="50" y1="50" x2="550" y2="50" stroke="black" stroke-width="2" />
-                    <line x1="50" y1="250" x2="550" y2="250" stroke="black" stroke-width="2" />
-
-                    <g transform="translate(50,0)">
-                        <line x1="100" y1="50" x2="100" y2="85" stroke="black" stroke-width="2" />
-                        <line x1="85" y1="85" x2="115" y2="85" stroke="black" stroke-width="2" />
-                        <line x1="90" y1="95" x2="110" y2="95" stroke="black" stroke-width="2" />
-                        <text x="125" y="90" font-size="18">E₁ = ${e1}V</text>
-                        <line x1="100" y1="100" x2="100" y2="150" stroke="black" stroke-width="2" />
-                        <rect x="75" y="150" width="50" height="20" stroke="black" fill="none" stroke-width="2" transform="rotate(90, 100, 160)" />
-                        <text x="125" y="160" font-size="18">R₁ = ${r1}Ω</text>
-                        <line x1="100" y1="180" x2="100" y2="250" stroke="black" stroke-width="2" />
-                        <text x="115" y="210" font-size="18" fill="red">I₁</text>
-                        <line x1="100" y1="190" x2="100" y2="200" stroke="red" stroke-width="2" marker-end="url(#red-arrowhead)"/>
-                    </g>
-
-                    <g transform="translate(200,0)">
-                        <line x1="100" y1="50" x2="100" y2="85" stroke="black" stroke-width="2" />
-                        <line x1="85" y1="85" x2="115" y2="85" stroke="black" stroke-width="2" />
-                        <line x1="90" y1="95" x2="110" y2="95" stroke="black" stroke-width="2" />
-                        <text x="125" y="90" font-size="18">E₂ = ${e2}V</text>
-                        <line x1="100" y1="100" x2="100" y2="150" stroke="black" stroke-width="2" />
-                        <rect x="75" y="150" width="50" height="20" stroke="black" fill="none" stroke-width="2" transform="rotate(90, 100, 160)" />
-                        <text x="125" y="160" font-size="18">R₂ = ${r2}Ω</text>
-                        <line x1="100" y1="180" x2="100" y2="250" stroke="black" stroke-width="2" />
-                        <text x="115" y="210" font-size="18" fill="red">I₂</text>
-                        <line x1="100" y1="190" x2="100" y2="200" stroke="red" stroke-width="2" marker-end="url(#red-arrowhead)"/>
-                    </g>
-
-                    <g transform="translate(350,0)">
-                        <line x1="100" y1="50" x2="100" y2="85" stroke="black" stroke-width="2" />
-                        <line x1="85" y1="85" x2="115" y2="85" stroke="black" stroke-width="2" />
-                        <line x1="90" y1="95" x2="110" y2="95" stroke="black" stroke-width="2" />
-                        <text x="125" y="90" font-size="18">E₃ = ${e3}V</text>
-                        <line x1="100" y1="100" x2="100" y2="150" stroke="black" stroke-width="2" />
-                        <rect x="75" y="150" width="50" height="20" stroke="black" fill="none" stroke-width="2" transform="rotate(90, 100, 160)" />
-                        <text x="125" y="160" font-size="18">R₃ = ${r3}Ω</text>
-                        <line x1="100" y1="180" x2="100" y2="250" stroke="black" stroke-width="2" />
-                        <text x="115" y="210" font-size="18" fill="red">I₃</text>
-                        <line x1="100" y1="190" x2="100" y2="200" stroke="red" stroke-width="2" marker-end="url(#red-arrowhead)"/>
-                    </g>
-                    
-                    <path d="M150,75 L300,75 L300,225 L150,225 Z" class="loop-path" />
-                    <text x="210" y="125" class="loop-text">閉回路1</text>
-                    
-                    <path d="M300,75 L450,75 L450,225 L300,225 Z" class="loop-path" />
-                    <text x="360" y="125" class="loop-text">閉回路2</text>
-                </svg>
-            `;
-
-            // JavaScriptで計算を実行 (節点解析法)
-            const sum_e_div_r = (e1/r1) + (e2/r2) + (e3/r3);
-            const sum_1_div_r = (1/r1) + (1/r2) + (1/r3);
-            
-            // 節点電位 V_A の計算
-            const V_A = sum_e_div_r / sum_1_div_r;
-
-            // 各枝路の電流を計算
-            let i1 = (e1 - V_A) / r1;
-            let i2 = (e2 - V_A) / r2;
-            let i3 = (e3 - V_A) / r3;
-
-            // 丸め処理
-            i1 = isFinite(i1) ? i1.toFixed(2) : 'Infinity';
-            i2 = isFinite(i2) ? i2.toFixed(2) : 'Infinity';
-            i3 = isFinite(i3) ? i3.toFixed(2) : 'Infinity';
-
-            const solutionDiv = document.getElementById('solution');
-            solutionDiv.innerHTML = `
-                <h2>解答</h2>
-                <pre>
-                    キルヒホッフの法則に基づく計算:
-                    節点電位 V_A = (${e1}/${r1} + ${e2}/${r2} + ${e3}/${r3}) / (1/${r1} + 1/${r2} + 1/${r3}) = ${V_A.toFixed(2)}V
-
-                    I₁ = (E₁ - V_A) / R₁ = (${e1} - ${V_A.toFixed(2)}) / ${r1} = ${i1}A
-                    I₂ = (E₂ - V_A) / R₂ = (${e2} - ${V_A.toFixed(2)}) / ${r2} = ${i2}A
-                    I₃ = (E₃ - V_A) / R₃ = (${e3} - ${V_A.toFixed(2)}) / ${r3} = ${i3}A
-                </pre>
-            `;
-        }
-    </script>
+  <footer class="site-footer">
+    <p>計算は分数のまま誤差なく行います．割り切れない答えは，分数と有効数字 3 桁の近似値で示します．</p>
+    <p><a href="https://github.com/tomio2480/kirchhoffs-law-practice">ソースコード（GitHub）</a></p>
+  </footer>
 </body>
 </html>

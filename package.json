@@ -1,0 +1,14 @@
+{
+  "name": "kirchhoffs-law-practice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "キルヒホッフの法則の練習問題を作る Web ツール",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "dev": "node tools/dev-server.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

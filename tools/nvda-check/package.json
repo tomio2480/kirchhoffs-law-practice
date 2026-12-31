@@ -1,0 +1,19 @@
+{
+  "name": "kirchhoffs-law-practice-nvda-check",
+  "version": "0.0.0",
+  "private": true,
+  "description": "NVDA の読み上げを GitHub Actions で記録する検査．依存パッケージをリポジトリ本体と分ける",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@guidepup/guidepup": "0.41.1",
+    "@guidepup/playwright": "0.22.0",
+    "@guidepup/setup": "0.30.0",
+    "@playwright/test": "1.66.1"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

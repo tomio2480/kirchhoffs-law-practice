@@ -1,0 +1,183 @@
+/* マニュアル（生徒向け・先生向け）のページのスタイル．
+   色・書体・図と式の枠は style.css の定義を使い，ここには文書としての組み方だけを置く． */
+
+body.manual {
+  background: var(--color-surface);
+}
+
+/* 1 行が長くなりすぎないよう，本文の幅を全角で 45 字ほどに抑える． */
+.manual .site-header,
+.manual main,
+.manual .site-footer {
+  max-width: 46rem;
+}
+
+.manual .site-header {
+  gap: 0.5rem;
+  padding-block-end: 1.25rem;
+}
+
+.manual main {
+  gap: 2.25rem;
+}
+
+.manual h1 {
+  font-size: 1.75rem;
+  text-wrap: balance;
+}
+
+/* 下線を引く見出しは，行の長さをそろえない．枠の中に空きができるためである． */
+.manual h2 {
+  border-block-end: 2px solid var(--color-border);
+  font-size: 1.375rem;
+  padding-block-end: 0.25rem;
+}
+
+.manual h3 {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  margin: 0.5rem 0 0;
+  text-wrap: balance;
+}
+
+.manual section,
+.manual .toc {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.manual p,
+.manual li,
+.manual td {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.manual .site-header .lead {
+  color: var(--color-text);
+  font-size: 1.0625rem;
+}
+
+.manual ol,
+.manual ul {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+
+.manual .toc {
+  background: var(--color-background);
+  border-radius: var(--radius);
+  padding: var(--space);
+}
+
+.manual .toc h2 {
+  border: 0;
+  font-size: 1.125rem;
+  padding: 0;
+}
+
+/* 文の外に置くリンクは，押しやすい高さを確保する． */
+.manual .toc a {
+  display: inline-block;
+  padding-block: 0.125rem;
+}
+
+.manual figure {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.manual figcaption {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.manual table {
+  border-collapse: collapse;
+  inline-size: 100%;
+}
+
+.manual caption {
+  caption-side: top;
+  font-weight: 600;
+  padding-block-end: 0.375rem;
+  text-align: start;
+}
+
+.manual th,
+.manual td {
+  border: 1px solid var(--color-border);
+  padding: 0.375rem 0.625rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+.manual thead th {
+  background: var(--color-background);
+}
+
+/* 表の見出しの列は，短い語が途中で折れない幅を保つ． */
+.manual tbody th {
+  font-weight: 600;
+  min-inline-size: 7rem;
+}
+
+/* 見出しの列に文が入る表では，列を広く取る． */
+.manual .sentence-heads tbody th {
+  inline-size: 40%;
+}
+
+/* 量記号は，図と同じ欧文の書体で斜体にする． */
+.manual var {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 1.125em;
+}
+
+.manual code {
+  background: var(--color-background);
+  border-radius: 4px;
+  font-size: 0.9375em;
+  padding: 0.0625rem 0.3125rem;
+}
+
+.manual .steps {
+  background: var(--color-background);
+  border-radius: 6px;
+  padding: 0.75rem;
+}
+
+/* 紙に刷るときは，背景の塗りを外し，図と表がページをまたがないようにする． */
+@media print {
+  body.manual,
+  .manual .toc,
+  .manual .steps,
+  .manual thead th,
+  .manual code {
+    background: transparent;
+  }
+
+  .manual .site-header,
+  .manual main,
+  .manual .site-footer {
+    max-width: none;
+  }
+
+  .manual h2,
+  .manual h3 {
+    break-after: avoid;
+  }
+
+  .manual figure,
+  .manual tr,
+  .manual li {
+    break-inside: avoid;
+  }
+
+  .manual a {
+    color: inherit;
+  }
+}
