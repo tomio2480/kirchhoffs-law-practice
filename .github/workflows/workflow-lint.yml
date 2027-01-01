@@ -1,0 +1,42 @@
+name: Workflow Lint
+
+# 中央リポジトリ tomio2480/github-workflows の composite action を呼ぶ caller workflow．
+# workflow のファイルだけを変える PR では，paths を持つ caller（md-lint など）が起動しない．
+# Dependabot が action の SHA を書き換える PR も，これに当たる．
+# 本 caller は，そうした PR で workflow のファイル自体を検査する．検査は 2 つある．
+#   - actionlint: workflow の構文・式・埋め込み shell の静的検査．
+#   - action pins: uses: の SHA が上流に実在し，版コメントの系譜に属するかの突合．
+#     最新タグより古いだけの pin は落とさず警告にとどめる（追随は Dependabot の担当）．
+# 参照は @<SHA> # v2 形式の SHA pin で，Dependabot が更新 PR を起票する．
+# 中央への参照の版コメントは，どの caller でも # v2 と書き，# v2.23.0 のような細かい版は書かない．
+# 同じ SHA へ 2 通りの版表記があると，action pins の検査が失敗するためである．
+# 詳細は中央 repo の docs/workflow-lint.md を参照．
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/**"
+      - ".github/actions/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflow-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Workflow Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint workflows via composite action
+        uses: tomio2480/github-workflows/.github/actions/workflow-lint@0abe714b46004441d0f4ab27bacbb7f4cc3fddf9 # v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}

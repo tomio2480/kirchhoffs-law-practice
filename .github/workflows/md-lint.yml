@@ -1,7 +1,7 @@
 name: Markdown Lint
 
 # tomio2480/github-workflows v2 の composite action を呼び出す caller workflow．
-# 参照は @<SHA> # <version> 形式の SHA pin で，Dependabot が更新 PR を起票する．
+# 参照は @<SHA> # v2 形式の SHA pin で，Dependabot が更新 PR を起票する．
 # 設定の上書きが必要な場合はリポジトリルートに以下のいずれかを置けば優先される：
 #   .markdownlint-cli2.yaml / .textlintrc.json / prh.yml / .textlintignore
 # 詳細は https://github.com/tomio2480/github-workflows の README を参照．
@@ -24,6 +24,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Markdown Lint via composite action
-        uses: tomio2480/github-workflows/.github/actions/markdown-lint@0abe714b46004441d0f4ab27bacbb7f4cc3fddf9 # v2.23.0
+        uses: tomio2480/github-workflows/.github/actions/markdown-lint@0abe714b46004441d0f4ab27bacbb7f4cc3fddf9 # v2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
